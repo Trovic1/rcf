@@ -1,0 +1,164 @@
+# RCF Media Hub — Design Spec
+
+Date: 2026-10-06
+Status: Draft, awaiting review
+
+## 1. Purpose
+
+One installable app for the church media department (Sound, Stage, Multimedia, Power) that:
+
+1. Lets organizers control OBS (the streaming software) from their phones during service.
+2. Tracks generator run hours, fuel purchases and maintenance, so fuel spending can be reported to leadership.
+3. Puts the semester duty roster online and reminds people the evening before their duty, so nobody misses it.
+
+### Success criteria
+
+- An organizer can switch OBS scenes, mute sources and start/stop the stream from their phone on the church Wi-Fi.
+- A monthly report of generator hours, fuel used and money spent can be produced in one tap.
+- Everyone on duty receives a push reminder the evening before, and the roster can be shared to the media WhatsApp group in one tap.
+
+### Out of scope
+
+- Order-of-service / run-sheet tools (the media team does not control the order of service).
+- Equipment inventory.
+- Lyrics and scripture display (EasyWorship already covers this).
+- Controlling OBS from outside the church network (possible phase 2, see §9).
+- Automatic posting into WhatsApp groups (needs the paid WhatsApp Business API).
+
+## 2. Users and roles
+
+| Role | Who | Permissions |
+|---|---|---|
+| Organizer | Every media team member | After approval: view roster, receive reminders, log generator runs / fuel / maintenance, use OBS remote, mark "I'm unavailable" on own duty, edit own log entries within 24 hours |
+| Executive | About 5 members (400/500 level) | Everything above, plus approve/reject sign-ups, deactivate members, change units, promote to executive, create and edit semesters and the roster, handle swaps and removals, edit or delete any log entry, change settings |
+
+- Anyone can sign up with name, phone number, password, unit and level. New accounts are **Pending** and cannot use the app until an executive approves them.
+- Login is phone number + password. No SMS codes, to avoid per-message costs.
+- The first executive account is created during setup (seeded).
+- Permissions are enforced in the database (row-level security), not only in the UI.
+
+## 3. Platform and architecture
+
+- **Frontend:** React + TypeScript web app (Vite), mobile-first.
+- **Android:** the same web app packaged as an APK with Capacitor.
+- **Web:** the same build deployed to Vercel for iPhone and laptop users.
+- **Backend:** Supabase (Postgres database, auth, storage for receipt photos, scheduled jobs, edge functions). Free tier.
+- **Push notifications:** Firebase Cloud Messaging via the Capacitor push-notifications plugin (Android APK). Web push is not required for v1.
+- **OBS control:** `obs-websocket-js` talking directly to OBS WebSocket v5 on the local network.
+
+### OBS and secure-origin constraint
+
+Browsers block a secure (https) page from opening an unsecured `ws://` connection to a local-network device. Therefore:
+
+- **OBS remote works in the Android APK** (Capacitor configured to allow the local `ws://` connection).
+- On the Vercel web version, the OBS tab shows a short note that OBS control is only available in the Android app.
+
+## 4. Screens
+
+Bottom tab bar: **Home · OBS · Power · Roster**. Executives also see **Admin**.
+
+### 4.1 Home
+- Today's and tomorrow's duties for each unit; the signed-in user's own duties highlighted.
+- Generator status: running or stopped (and since when), hours since last service, latest fuel purchase.
+- "Share to WhatsApp" button: builds tomorrow's roster message and opens the WhatsApp share sheet.
+
+### 4.2 OBS
+- Connection setup: OBS laptop IP, port (default 4455) and password, saved on the device. One-tap reconnect.
+- Scene buttons, loaded live from OBS; the active scene is highlighted.
+- Start/stop stream and start/stop recording. Starting asks for confirmation; ending the stream requires press-and-hold.
+- Mute/unmute for each audio input, with live level meters.
+- Health strip: live/offline, live duration, dropped frames.
+
+### 4.3 Power
+- Generator **Start** / **Stop** buttons. Records the time and who tapped it; run hours are calculated automatically.
+- Fuel purchase form: date, litres, cost, bought by (defaults to the current user), optional receipt photo.
+- Maintenance form: date, type (oil change / servicing / repair), cost, notes. Generator hours at that time are filled in automatically.
+- "Next service due in X hours" indicator, based on the service interval in settings.
+- Monthly summary: total run hours, fuel litres, fuel cost, maintenance cost. Share as WhatsApp text or PDF.
+- History list of runs, purchases and maintenance, filterable by month.
+
+### 4.4 Roster
+- This week's duties, plus a full semester view.
+- Filters: by unit, or "Just me".
+- Organizers: "I'm unavailable" on their own upcoming duty, with an optional reason. This notifies executives.
+- Executives: create a semester, define a weekly pattern, edit any duty, reassign or remove people.
+
+### 4.5 Admin (executives only)
+- Pending sign-ups: approve or reject.
+- Members: change unit or level, promote to or demote from executive, deactivate.
+- Settings: daily reminder time (default 19:00, Africa/Lagos), generator service interval in hours, default fuel price per litre.
+
+## 5. Data model
+
+| Table | Key fields |
+|---|---|
+| `members` | id (= auth user id), full_name, phone (unique), unit (sound / stage / multimedia / power), level (100–500), role (organizer / executive), status (pending / approved / deactivated), created_at |
+| `semesters` | id, name, start_date, end_date, is_current |
+| `roster_patterns` | id, semester_id, weekday (sun / mon / wed), service_name, unit, member_id |
+| `duties` | id, semester_id, date, service_name, unit, member_id, unavailable (bool), unavailable_reason, updated_by |
+| `generator_runs` | id, started_at, stopped_at (nullable), started_by, stopped_by, notes, client_id |
+| `fuel_purchases` | id, purchased_at, litres, cost, bought_by, receipt_path, created_by, client_id |
+| `maintenance` | id, done_at, type, cost, notes, generator_hours, created_by, client_id |
+| `settings` | single row: reminder_time, service_interval_hours, fuel_price_per_litre |
+| `device_tokens` | id, member_id, fcm_token, platform, updated_at |
+
+Rules:
+- Run hours are calculated from started_at and stopped_at.
+- Only one generator run may be open (stopped_at is null) at a time. This is enforced by a partial unique index.
+- `client_id` is a UUID generated on the phone, so entries queued offline are not inserted twice when they sync.
+- Organizers may update or delete their own log rows only within 24 hours of creation. Executives may change any row.
+
+## 6. Roster workflow
+
+1. An executive creates a semester (name, start and end dates).
+2. The executive defines a weekly pattern: for each service day (Sunday, Monday, Wednesday) and unit, who is on duty.
+3. "Generate duties" copies the pattern onto every matching date in the semester. Re-generating only fills dates that have no duties yet; manual edits are never overwritten.
+4. One-off services (special programmes) are added as individual dated duties with a custom service name.
+5. Swaps and removals are executive-only. Organizers flag "I'm unavailable" and executives reassign.
+
+## 7. Reminders
+
+- A Supabase scheduled job runs every 15 minutes. When the current Lagos time matches the configured reminder time, it runs the daily reminder once per day. A last-sent date is stored so it cannot run twice.
+- The daily reminder:
+  - sends a push notification to each member on duty tomorrow, e.g. "You're on Sound tomorrow (Sunday Service)";
+  - sends executives a summary, e.g. "Tomorrow: 8 on duty across 4 units", plus any unfilled or "unavailable" duties.
+- When an organizer marks a duty unavailable, executives get an immediate push.
+- A generator run that has been open for more than 12 hours triggers an executive alert.
+- WhatsApp: the Home and Roster screens build a formatted message and open the system share sheet, for example:
+
+```
+📋 Media Roster – Sun 11 Oct (Sunday Service)
+🔊 Sound: Tunde, Ada
+🎥 Multimedia: Chidi
+🎤 Stage: Grace
+⚡ Power: Emeka
+```
+
+## 8. Error handling
+
+- **OBS disconnects:** red "Disconnected" banner, automatic retry with backoff, and controls disabled until reconnected.
+- **Accidental stream end:** confirm dialog on start; press-and-hold to end.
+- **Offline logging:** generator start/stop, fuel and maintenance entries are saved locally with their real timestamp and synced automatically when the connection returns. The UI shows a "pending sync" badge.
+- **Double generator start:** the second user sees "Already started by <name> at <time>".
+- **Forgotten generator stop:** executive alert after 12 hours open; an executive can set the correct stop time.
+- **Pending or deactivated accounts:** they can sign in but only see a "waiting for approval" or "account deactivated" screen. Database rules block all data access.
+
+## 9. Possible phase 2 (not in v1)
+
+- Remote OBS control from off-site via a small relay app on the OBS laptop.
+- Web push for iPhone users who add the web app to their home screen.
+- iOS app build.
+
+## 10. Testing
+
+- **Unit tests (Vitest):** run-hour and monthly totals, service-due calculation, pattern-to-duties generation (including not overwriting manual edits), WhatsApp message formatting, reminder time matching.
+- **Database rule tests:** organizer vs executive vs pending permissions, the 24-hour edit window, the single-open-run constraint.
+- **OBS without a local OBS install:** the developer PC cannot run OBS for testing, so development uses a **mock OBS WebSocket server** (a small script that mimics scenes, inputs, mute and stream status). Unit tests also run against it. Final OBS verification happens on the church OBS laptop over the church Wi-Fi.
+- **APK:** installed on a real Android phone to verify push notifications and the OBS connection.
+- **Pilot:** 2–3 organizers trial the app on a midweek service before full rollout.
+
+## 11. Setup notes for the church
+
+- On the OBS laptop: OBS 28 or newer, then Tools → WebSocket Server Settings → enable, and set a password.
+- In the router: reserve a fixed IP for the OBS laptop.
+- Install the APK on organizers' Android phones (sideloaded; "install unknown apps" must be allowed once).
