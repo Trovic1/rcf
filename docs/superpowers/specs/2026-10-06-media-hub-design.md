@@ -9,13 +9,15 @@ One installable app for the church media department (Sound, Stage, Multimedia, P
 
 1. Lets organizers control OBS (the streaming software) from their phones during service.
 2. Tracks generator run hours, fuel purchases and maintenance, so fuel spending can be reported to leadership.
-3. Puts the semester duty roster online and reminds people the evening before their duty, so nobody misses it.
+3. Puts the semester duty roster online and reminds people before their duty, so nobody misses it.
+4. Lets executives write and send their own announcements to the team.
 
 ### Success criteria
 
 - An organizer can switch OBS scenes, mute sources and start/stop the stream from their phone on the church Wi-Fi.
 - A monthly report of generator hours, fuel used and money spent can be produced in one tap.
-- Everyone on duty receives a push reminder the evening before, and the roster can be shared to the media WhatsApp group in one tap.
+- Everyone on duty receives a push reminder before their service (at times executives set), and the roster can be shared to the media WhatsApp group in one tap.
+- Executives can compose an announcement and push it to the whole team or specific units.
 
 ### Out of scope
 
@@ -30,11 +32,11 @@ One installable app for the church media department (Sound, Stage, Multimedia, P
 | Role | Who | Permissions |
 |---|---|---|
 | Organizer | Every media team member | After approval: view roster, receive reminders, log generator runs / fuel / maintenance, use OBS remote, mark "I'm unavailable" on own duty, edit own log entries within 24 hours |
-| Executive | About 5 members (400/500 level) | Everything above, plus approve/reject sign-ups, deactivate members, change units, promote to executive, create and edit semesters and the roster, handle swaps and removals, edit or delete any log entry, change settings |
+| Executive | About 5 members (400/500 level) | Everything above, plus approve/reject sign-ups, deactivate members, change units, promote to executive, create and edit semesters and the roster, handle swaps and removals, edit or delete any log entry, compose and send announcements, set reminder schedules, change settings |
 
 - Anyone can sign up with name, phone number, password, unit and level. New accounts are **Pending** and cannot use the app until an executive approves them.
 - Login is phone number + password. No SMS codes, to avoid per-message costs.
-- The first executive account is created during setup (seeded).
+- The first executive account is Aniekan Victory, created during setup (seeded with his phone number at deploy time).
 - Permissions are enforced in the database (row-level security), not only in the UI.
 
 ## 3. Platform and architecture
@@ -60,7 +62,8 @@ Bottom tab bar: **Home · OBS · Power · Roster**. Executives also see **Admin*
 ### 4.1 Home
 - Today's and tomorrow's duties for each unit; the signed-in user's own duties highlighted.
 - Generator status: running or stopped (and since when), hours since last service, latest fuel purchase.
-- "Share to WhatsApp" button: builds tomorrow's roster message and opens the WhatsApp share sheet.
+- Announcements feed: latest announcements, newest first, with unread ones highlighted.
+- "Share to WhatsApp" button: builds the next service's roster message and opens the WhatsApp share sheet.
 
 ### 4.2 OBS
 - Connection setup: OBS laptop IP, port (default 4455) and password, saved on the device. One-tap reconnect.
@@ -86,7 +89,9 @@ Bottom tab bar: **Home · OBS · Power · Roster**. Executives also see **Admin*
 ### 4.5 Admin (executives only)
 - Pending sign-ups: approve or reject.
 - Members: change unit or level, promote to or demote from executive, deactivate.
-- Settings: daily reminder time (default 19:00, Africa/Lagos), generator service interval in hours, default fuel price per litre.
+- Announcements: compose (title, message, audience = everyone or selected units), send now or schedule for a date/time, optionally share to WhatsApp. Edit or delete; scheduled ones can be cancelled before they go out.
+- Reminder schedule: for each service day, when the duty reminder goes out (see §7). Each rule can be switched on or off.
+- Settings: generator service interval in hours, default fuel price per litre.
 
 ## 5. Data model
 
@@ -99,7 +104,10 @@ Bottom tab bar: **Home · OBS · Power · Roster**. Executives also see **Admin*
 | `generator_runs` | id, started_at, stopped_at (nullable), started_by, stopped_by, notes, client_id |
 | `fuel_purchases` | id, purchased_at, litres, cost, bought_by, receipt_path, created_by, client_id |
 | `maintenance` | id, done_at, type, cost, notes, generator_hours, created_by, client_id |
-| `settings` | single row: reminder_time, service_interval_hours, fuel_price_per_litre |
+| `reminder_rules` | id, service_weekday (sun / mon / wed), send_offset_days (0 = same day, 1 = day before), send_time, enabled, last_sent_date |
+| `announcements` | id, title, body, audience (all or list of units), send_at, sent_at (nullable), created_by, created_at |
+| `announcement_reads` | announcement_id, member_id, read_at |
+| `settings` | single row: service_interval_hours, fuel_price_per_litre |
 | `device_tokens` | id, member_id, fcm_token, platform, updated_at |
 
 Rules:
@@ -118,10 +126,21 @@ Rules:
 
 ## 7. Reminders
 
-- A Supabase scheduled job runs every 15 minutes. When the current Lagos time matches the configured reminder time, it runs the daily reminder once per day. A last-sent date is stored so it cannot run twice.
-- The daily reminder:
-  - sends a push notification to each member on duty tomorrow, e.g. "You're on Sound tomorrow (Sunday Service)";
-  - sends executives a summary, e.g. "Tomorrow: 8 on duty across 4 units", plus any unfilled or "unavailable" duties.
+- Reminders follow **reminder rules** that executives edit. Defaults (all times Africa/Lagos; services start 18:00 on weekdays):
+
+| Service day | Default send time |
+|---|---|
+| Sunday | Saturday 20:00 (day before) |
+| Monday | Monday 14:00 (same day) |
+| Wednesday | Wednesday 14:00 (same day) |
+
+- Executives can change the time, switch between same day and day before, or turn a rule off (e.g. until the roster goes live for the semester).
+- A Supabase scheduled job runs every 15 minutes. For each enabled rule whose send time has passed today and whose `last_sent_date` is not today, it sends that rule's reminder and stamps `last_sent_date`, so nothing is sent twice.
+- Each reminder:
+  - sends a push notification to each member on duty for that service, e.g. "You're on Sound for Wednesday Service, 6pm today";
+  - sends executives a summary, e.g. "Wednesday Service: 8 on duty across 4 units", plus any unfilled or "unavailable" duties.
+- One-off special programmes do not get automatic reminders in v1; executives send an announcement instead.
+- **Announcements:** the same scheduled job sends any announcement whose `send_at` has passed and `sent_at` is empty, as a push to its audience, then stamps `sent_at`. "Send now" sends immediately.
 - When an organizer marks a duty unavailable, executives get an immediate push.
 - A generator run that has been open for more than 12 hours triggers an executive alert.
 - WhatsApp: the Home and Roster screens build a formatted message and open the system share sheet, for example:
@@ -151,10 +170,10 @@ Rules:
 
 ## 10. Testing
 
-- **Unit tests (Vitest):** run-hour and monthly totals, service-due calculation, pattern-to-duties generation (including not overwriting manual edits), WhatsApp message formatting, reminder time matching.
+- **Unit tests (Vitest):** run-hour and monthly totals, service-due calculation, pattern-to-duties generation (including not overwriting manual edits), WhatsApp message formatting, reminder rule matching (same day vs day before, no double-send), announcement audience filtering and scheduled sending.
 - **Database rule tests:** organizer vs executive vs pending permissions, the 24-hour edit window, the single-open-run constraint.
 - **OBS without a local OBS install:** the developer PC cannot run OBS for testing, so development uses a **mock OBS WebSocket server** (a small script that mimics scenes, inputs, mute and stream status). Unit tests also run against it. Final OBS verification happens on the church OBS laptop over the church Wi-Fi.
-- **APK:** installed on a real Android phone to verify push notifications and the OBS connection.
+- **APK:** installed on Aniekan's Android phone to verify push notifications, announcements and the OBS connection (the OBS connection is first tested against the mock server running on the developer PC over the same Wi-Fi).
 - **Pilot:** 2–3 organizers trial the app on a midweek service before full rollout.
 
 ## 11. Setup notes for the church
