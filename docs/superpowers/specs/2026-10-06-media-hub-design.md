@@ -36,7 +36,7 @@ One installable app for the church media department (Sound, Stage, Multimedia, P
 
 - Anyone can sign up with name, phone number, password, unit and level. New accounts are **Pending** and cannot use the app until an executive approves them.
 - Login is phone number + password. No SMS codes, to avoid per-message costs.
-- The first executive account is Aniekan Victory, created during setup (seeded with his phone number at deploy time).
+- The first executive account is Aniekan Victory, created during setup (seeded with their phone number at deploy time).
 - Permissions are enforced in the database (row-level security), not only in the UI.
 
 ## 3. Platform and architecture
