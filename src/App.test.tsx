@@ -6,6 +6,7 @@ import type { Member } from './lib/types'
 
 vi.mock('./lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('./features/auth/api', () => ({ signIn: vi.fn(), signUp: vi.fn() }))
+vi.mock('./features/admin/api', () => ({ listMembers: vi.fn().mockResolvedValue([]), updateMember: vi.fn() }))
 
 const member = (overrides: Partial<Member> = {}): Member => ({
   id: 'u1', full_name: 'Ada Obi', phone: '+2348031234567', unit: 'sound', level: 200,
