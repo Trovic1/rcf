@@ -1,7 +1,53 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import App from './App'
+import { useAuth } from './lib/auth/AuthProvider'
+import type { Member } from './lib/types'
 
-test('renders the app name', () => {
-  render(<App />)
-  expect(screen.getByRole('heading', { name: 'RCF Media Hub' })).toBeInTheDocument()
+vi.mock('./lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
+vi.mock('./features/auth/api', () => ({ signIn: vi.fn(), signUp: vi.fn() }))
+
+const member = (overrides: Partial<Member> = {}): Member => ({
+  id: 'u1', full_name: 'Ada Obi', phone: '+2348031234567', unit: 'sound', level: 200,
+  role: 'organizer', status: 'approved', created_at: '2026-10-06T00:00:00Z', ...overrides,
+})
+
+function renderWith(state: { session?: object | null; member?: Member | null; loading?: boolean; error?: boolean }, path = '/') {
+  vi.mocked(useAuth).mockReturnValue({
+    session: (state.session === undefined ? {} : state.session) as never,
+    member: state.member ?? null, loading: state.loading ?? false, error: state.error ?? false,
+    refreshMember: vi.fn(), signOut: vi.fn(),
+  })
+  render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+}
+
+test('signed out shows sign in', () => {
+  renderWith({ session: null })
+  expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+})
+
+test('pending member sees the waiting screen', () => {
+  renderWith({ member: member({ status: 'pending' }) })
+  expect(screen.getByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument()
+})
+
+test('server unreachable shows a retry screen', () => {
+  renderWith({ error: true })
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+})
+
+test('organizer sees four tabs and no Admin', () => {
+  renderWith({ member: member() })
+  for (const tab of ['Home', 'OBS', 'Power', 'Roster']) expect(screen.getByRole('link', { name: tab })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+})
+
+test('organizer visiting /admin is sent home', () => {
+  renderWith({ member: member() }, '/admin')
+  expect(screen.getByRole('heading', { name: /Welcome, Ada/ })).toBeInTheDocument()
+})
+
+test('executive sees the Admin tab', () => {
+  renderWith({ member: member({ role: 'executive' }) })
+  expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument()
 })
