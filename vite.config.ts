@@ -13,5 +13,7 @@ export default defineConfig(({ mode }) => ({
     setupFiles: ['./tests/setup.ts'],
     env: loadEnv(mode, process.cwd(), ''),
     testTimeout: 20000,
+    // this PC is slow to boot jsdom workers; fewer workers avoids start-up timeouts
+    maxWorkers: 2,
   },
 }))
