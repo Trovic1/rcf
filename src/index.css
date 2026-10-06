@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0d10;
+  --color-panel: #14181d;
+  --color-line: #232a31;
+  --color-text: #e8ecef;
+  --color-muted: #8a96a3;
+  --color-accent: #f5b301;
+  --color-live: #ff3b30;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body, #root { min-height: 100%; }
+body { -webkit-tap-highlight-color: transparent; }
