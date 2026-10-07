@@ -1,0 +1,88 @@
+// Sends roster and meeting reminders. Called every 15 minutes by pg_cron (x-cron-secret header),
+// or by a signed-in member with { mode: 'test' } to send themselves a test notification.
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createFcmSender } from '../_shared/fcm.ts'
+import { dueReminders, reminderMessage, type ReminderEvent, type ReminderRule, type Unit } from '../_shared/reminders.ts'
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const fcmKey = Deno.env.get('FCM_SERVICE_ACCOUNT_B64')
+  if (!fcmKey) return json({ error: 'FCM_SERVICE_ACCOUNT_B64 is not set' }, 500)
+  const fcm = createFcmSender(fcmKey)
+  const body = await req.json().catch(() => ({})) as { mode?: string }
+
+  async function sendTo(tokens: Array<{ token: string }>, title: string, text: string, data: Record<string, string>) {
+    let sent = 0
+    const dead: string[] = []
+    for (const { token } of tokens) {
+      const r = await fcm.send(token, title, text, data)
+      if (r === 'ok') sent++
+      if (r === 'invalid-token') dead.push(token)
+    }
+    if (dead.length) await db.from('device_tokens').delete().in('token', dead)
+    return sent
+  }
+
+  // A member checking their phone receives notifications.
+  if (body.mode === 'test') {
+    const jwt = req.headers.get('Authorization')?.replace('Bearer ', '') ?? ''
+    const { data: { user } } = await db.auth.getUser(jwt)
+    if (!user) return json({ error: 'Sign in first.' }, 401)
+    const { data: tokens } = await db.from('device_tokens').select('token').eq('member_id', user.id)
+    if (!tokens?.length) return json({ sent: 0, error: 'No phone registered yet. Open the app on your Android phone and allow notifications.' })
+    const sent = await sendTo(tokens, 'RCF Media', 'Notifications are working on this phone.', { kind: 'test' })
+    return json({ sent })
+  }
+
+  if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return json({ error: 'Unauthorized' }, 401)
+
+  const now = new Date()
+  const horizon = new Date(now.getTime() + 2 * 86_400_000).toISOString()
+  const { data: events, error } = await db
+    .from('events')
+    .select('id, kind, starts_at, week_start, roster_weeks!inner(status)')
+    .eq('roster_weeks.status', 'published')
+    .gt('starts_at', now.toISOString())
+    .lt('starts_at', horizon)
+  if (error) return json({ error: error.message }, 500)
+
+  const [{ data: rules }, { data: log }] = await Promise.all([
+    db.from('reminder_rules').select('*'),
+    db.from('reminder_log').select('event_id').in('event_id', (events ?? []).map((e) => e.id)),
+  ])
+  const due = dueReminders(events as ReminderEvent[], (rules ?? []) as ReminderRule[], new Set((log ?? []).map((l) => l.event_id)), now)
+
+  const results: Array<{ event: string; recipients: number }> = []
+  for (const event of due) {
+    const week = (events ?? []).find((e) => e.id === event.id)!.week_start as string
+    const rule = (rules as ReminderRule[]).find((r) => r.event_kind === event.kind)!
+    const [{ data: members }, { data: assignments }] = await Promise.all([
+      db.from('members').select('id').eq('status', 'approved'),
+      db.from('roster_assignments').select('member_id, unit, northgate').eq('week_start', week),
+    ])
+    const ids = (members ?? []).map((m) => m.id)
+    const { data: tokens } = await db.from('device_tokens').select('token, member_id').in('member_id', ids)
+    let recipients = 0
+    for (const memberId of ids) {
+      const mine = (tokens ?? []).filter((t) => t.member_id === memberId)
+      if (!mine.length) continue
+      const a = (assignments ?? []).find((x) => x.member_id === memberId) as { unit: Unit | null; northgate: boolean } | undefined
+      const msg = reminderMessage(event, a ?? null, rule.days_before)
+      if (await sendTo(mine, msg.title, msg.body, { kind: 'reminder', event_id: event.id })) recipients++
+    }
+    // log even with zero recipients so the reminder is never retried for this event
+    await db.from('reminder_log').insert({ event_id: event.id, recipients })
+    results.push({ event: event.id, recipients })
+  }
+  return json({ checked: events?.length ?? 0, sent: results })
+})
