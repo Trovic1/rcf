@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => ({
     maxWorkers: 2,
     projects: [
       { extends: true, test: { name: 'unit', include: ['src/**/*.test.{ts,tsx}'], environment: 'jsdom' } },
+      { extends: true, test: { name: 'functions', include: ['supabase/functions/**/*.test.ts'], environment: 'node' } },
       // DB tests share one dev database (e.g. "last admin" checks), so their files run one at a time
       { extends: true, test: { name: 'db', include: ['tests/db/**/*.test.ts'], environment: 'node', fileParallelism: false } },
     ],

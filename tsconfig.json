@@ -13,5 +13,5 @@
     "isolatedModules": true,
     "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "tests", "vite.config.ts", "capacitor.config.ts"]
+  "include": ["src", "tests", "vite.config.ts", "capacitor.config.ts", "supabase/functions/_shared"]
 }
