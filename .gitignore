@@ -23,3 +23,7 @@ skills-lock.json
 !.impeccable/design.json
 .impeccable/questions/
 brand/*-x8.png
+
+# Firebase secrets (local only)
+firebase-service-account*.json
+*-firebase-adminsdk-*.json
