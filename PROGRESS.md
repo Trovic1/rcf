@@ -8,7 +8,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 |---|---|---|---|---|
 | 1 | Foundation | Sign-up / sign-in with phone, admin approval, three roles (admin / executive / organizer), 400L-only units, locked levels, members admin, tab shell, duty-wallet design, Android APK built by GitHub Actions | [plan](docs/superpowers/plans/2026-10-06-stage-1-foundation.md) | Done |
 | 2 | Power | Generator start/stop, fuel purchases (with receipt photo), maintenance, service-due indicator, monthly summary (WhatsApp + PDF), offline queue, generator settings | [plan](docs/superpowers/plans/2026-10-07-stage-2-power.md) | Done, tested on phone |
-| 3 | Roster + attendance + reminders | 3a weekly roster (Sun→Wed), even shuffle w/o repeats, Northgate (Sunday, ≤4), Friday meeting, publish/share, Home next duty, Power-duty logging · 3b attendance register (present/absent/excused), record page, can't-make-it · 3c push reminders | [plan](docs/superpowers/plans/2026-10-07-stage-3-roster.md) | 3a+3b done, awaiting phone test · 3c needs Firebase |
+| 3 | Roster + attendance + reminders | 3a weekly roster (Sun→Wed), even shuffle w/o repeats, Northgate (Sunday, ≤4), Friday meeting, publish/share, Home next duty, Power-duty logging · 3b attendance register (present/absent/excused), record page, can't-make-it · 3c push reminders | [plan](docs/superpowers/plans/2026-10-07-stage-3-roster.md) | Done — 3c push reminders live (cron every 15 min), awaiting phone test |
 | 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | To write | — |
 | 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with safe confirms, mute + meters, health strip | To write | — |
 | 6 | Polish + launch | Visual polish pass, Vercel deploy for iPhone users, signed release APK, pilot on a midweek service | To write | — |
@@ -18,10 +18,12 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 - [x] Supabase projects `rcf-media-dev` and `rcf-media` created, "Confirm email" off
 - [x] `.env.local` (prod) and `.env.test.local` (dev) filled in
 - [x] GitHub repo created (private) + Actions secrets added
-- [ ] Firebase project for push notifications (Stage 3)
+- [x] Firebase project for push notifications (Stage 3)
 - [ ] OBS laptop: WebSocket server enabled + fixed IP in router (Stage 5)
 
 ## Notes / decisions
+
+- Reminders: `send-reminders` edge function (FCM HTTP v1) called every 15 min by pg_cron; secrets CRON_SECRET + FCM_SERVICE_ACCOUNT_B64 (Supabase), cron_secret + reminders_url (vault). Schedule script: `supabase/scripts/schedule-reminders.sql`.
 
 - Power logging (interim): admins + 400L Power unit. Stage 3 adds whoever is on Power duty that week.
 - Levels are locked after sign-up (DB-enforced). Units only exist for 400L; 100–300L rotate weekly; 500L not rostered.
