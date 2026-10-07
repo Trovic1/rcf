@@ -8,9 +8,9 @@ import PowerPage from '../power/PowerPage'
 import RosterPage from '../roster/RosterPage'
 import AppShell from './AppShell'
 
-function RequireExecutive({ children }: { children: ReactNode }) {
+function RequireAdmin({ children }: { children: ReactNode }) {
   const { member } = useAuth()
-  return member?.role === 'executive' ? children : <Navigate to="/" replace />
+  return member?.role === 'admin' ? children : <Navigate to="/" replace />
 }
 
 export default function ShellRoutes() {
@@ -21,7 +21,7 @@ export default function ShellRoutes() {
         <Route path="obs" element={<ObsPage />} />
         <Route path="power" element={<PowerPage />} />
         <Route path="roster" element={<RosterPage />} />
-        <Route path="admin" element={<RequireExecutive><AdminPage /></RequireExecutive>} />
+        <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

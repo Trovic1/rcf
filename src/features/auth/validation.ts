@@ -1,5 +1,5 @@
 import { normalizeNigerianPhone } from '../../lib/phone'
-import { LEVELS, UNITS, type Level, type Unit } from '../../lib/types'
+import { FIXED_UNIT_LEVEL, LEVELS, UNITS, type Level, type Unit } from '../../lib/types'
 
 export interface SignUpValues {
   fullName: string
@@ -13,7 +13,7 @@ export interface SignUpValues {
 export interface SignUpInput {
   fullName: string
   phone: string
-  unit: Unit
+  unit: Unit | null
   level: Level
   password: string
 }
@@ -26,14 +26,15 @@ export function validateSignUp(v: SignUpValues) {
 
   if (fullName.length < 2 || fullName.length > 80) errors.fullName = 'Enter your full name.'
   if (!phone) errors.phone = 'Enter a valid Nigerian phone number, e.g. 0803 123 4567.'
-  if (!UNITS.includes(v.unit as Unit)) errors.unit = 'Choose your unit.'
+  const needsUnit = level === FIXED_UNIT_LEVEL
+  if (needsUnit && !UNITS.includes(v.unit as Unit)) errors.unit = 'Choose your unit.'
   if (!LEVELS.includes(level as Level)) errors.level = 'Choose your level.'
   if (v.password.length < 8) errors.password = 'Password must be at least 8 characters.'
   if (v.confirm !== v.password) errors.confirm = 'Passwords do not match.'
 
   const values: SignUpInput | null =
     Object.keys(errors).length === 0
-      ? { fullName, phone: phone!, unit: v.unit as Unit, level: level as Level, password: v.password }
+      ? { fullName, phone: phone!, unit: needsUnit ? (v.unit as Unit) : null, level: level as Level, password: v.password }
       : null
   return { values, errors }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { formatPhone } from '../../lib/phone'
-import { LEVELS, UNITS, UNIT_LABELS, type Level, type Member, type Unit } from '../../lib/types'
+import { FIXED_UNIT_LEVEL, LEVELS, ROLES, ROLE_LABELS, UNITS, UNIT_LABELS, type Level, type Member, type MemberRole, type Unit } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
@@ -48,6 +48,17 @@ export default function AdminPage() {
     }
   }
 
+  function changeLevel(x: Member, level: Level) {
+    // the database requires a unit for 400L and none for other levels
+    const unit = level === FIXED_UNIT_LEVEL ? (x.unit ?? 'sound') : null
+    void change(x, { level, unit })
+  }
+
+  function changeRole(x: Member, role: MemberRole) {
+    // organizer, executive and admin all take "an"
+    void change(x, { role }, `Make ${x.full_name} an ${ROLE_LABELS[role].toLowerCase()}?`)
+  }
+
   if (!members) {
     return error ? <p role="alert" className="text-void">{error}</p> : <p className="caps text-sm text-ink-2">Loading members…</p>
   }
@@ -79,7 +90,7 @@ export default function AdminPage() {
               <div className="min-w-0">
                 <p className="truncate text-[1.1rem] font-bold">{p.full_name}</p>
                 <div className="mt-1.5 flex items-center gap-2">
-                  <UnitRibbon unit={p.unit} />
+                  <UnitRibbon unit={p.unit} level={p.level} />
                   <span className="carbon text-[0.8rem]">{p.level}L</span>
                 </div>
               </div>
@@ -119,31 +130,32 @@ export default function AdminPage() {
                   <p className="mt-1 flex items-center gap-2 text-sm text-ink-2">
                     <span className="carbon text-[0.8rem]">{formatPhone(x.phone)}</span>
                     <span aria-hidden="true">·</span>
-                    {x.role === 'executive' ? 'Executive' : 'Organizer'}
+                    {ROLE_LABELS[x.role]}
                   </p>
                 </div>
                 {deactivated && <Stamp label="Void" tone="void" className="text-sm" />}
                 {!deactivated && justApproved.has(x.id) && <Stamp label="Approved" tone="ok" press className="text-sm" />}
               </div>
               <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-rule px-5 py-3">
-                <select aria-label={`Unit for ${x.full_name}`} className={selectCls} value={x.unit} disabled={busy}
-                  onChange={(e) => void change(x, { unit: e.target.value as Unit })}>
-                  {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
-                </select>
+                {x.level === FIXED_UNIT_LEVEL ? (
+                  <select aria-label={`Unit for ${x.full_name}`} className={selectCls} value={x.unit ?? 'sound'} disabled={busy}
+                    onChange={(e) => void change(x, { unit: e.target.value as Unit })}>
+                    {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
+                  </select>
+                ) : (
+                  <UnitRibbon unit={null} level={x.level} />
+                )}
                 <select aria-label={`Level for ${x.full_name}`} className={`${selectCls} tnum`} value={x.level} disabled={busy}
-                  onChange={(e) => void change(x, { level: Number(e.target.value) as Level })}>
+                  onChange={(e) => changeLevel(x, Number(e.target.value) as Level)}>
                   {LEVELS.map((l) => <option key={l} value={l}>{l}L</option>)}
                 </select>
-                <span className="flex-1" />
                 {!isMe && x.status === 'approved' && (
-                  x.role === 'executive' ? (
-                    <button aria-label={`Make organizer ${x.full_name}`} className="btn btn-ghost btn-sm" disabled={busy}
-                      onClick={() => void change(x, { role: 'organizer' }, `Remove executive access from ${x.full_name}?`)}>Make organizer</button>
-                  ) : (
-                    <button aria-label={`Make executive ${x.full_name}`} className="btn btn-ghost btn-sm" disabled={busy}
-                      onClick={() => void change(x, { role: 'executive' }, `Give ${x.full_name} executive access?`)}>Make executive</button>
-                  )
+                  <select aria-label={`Role for ${x.full_name}`} className={selectCls} value={x.role} disabled={busy}
+                    onChange={(e) => changeRole(x, e.target.value as MemberRole)}>
+                    {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                  </select>
                 )}
+                <span className="flex-1" />
                 {!isMe && (
                   x.status === 'approved' ? (
                     <button aria-label={`Deactivate ${x.full_name}`} className="btn btn-sm text-void [box-shadow:inset_0_0_0_2px_var(--color-void)]" disabled={busy}

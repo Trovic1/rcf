@@ -4,19 +4,35 @@ export type Unit = (typeof UNITS)[number]
 export const LEVELS = [100, 200, 300, 400, 500] as const
 export type Level = (typeof LEVELS)[number]
 
-export type MemberRole = 'organizer' | 'executive'
+export const ROLES = ['organizer', 'executive', 'admin'] as const
+export type MemberRole = (typeof ROLES)[number]
 export type MemberStatus = 'pending' | 'approved' | 'deactivated'
 
 export interface Member {
   id: string
   full_name: string
   phone: string
-  unit: Unit
+  /** Only 400L members have a fixed unit; 100-300L rotate weekly, 500L are not rostered. */
+  unit: Unit | null
   level: Level
   role: MemberRole
   status: MemberStatus
   created_at: string
 }
+
+export const ROLE_LABELS: Record<MemberRole, string> = {
+  organizer: 'Organizer',
+  executive: 'Executive',
+  admin: 'Admin',
+}
+
+/** Where a member serves: their fixed unit, or how they are placed. */
+export function placementLabel(m: Pick<Member, 'unit' | 'level'>): string {
+  if (m.unit) return UNIT_LABELS[m.unit]
+  return m.level === 500 ? 'Any unit' : 'Rotates weekly'
+}
+
+export const FIXED_UNIT_LEVEL = 400
 
 export const UNIT_LABELS: Record<Unit, string> = {
   sound: 'Sound',

@@ -15,7 +15,7 @@ const ADMIN_TAB: Tab = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 
 export default function AppShell() {
   const { member, signOut } = useAuth()
-  const tabs = member?.role === 'executive' ? [...TABS, ADMIN_TAB] : TABS
+  const tabs = member?.role === 'admin' ? [...TABS, ADMIN_TAB] : TABS
   return (
     <div className="flex min-h-dvh flex-col bg-stock">
       <header className="sticky top-0 z-20 bg-navy pt-[env(safe-area-inset-top)]">

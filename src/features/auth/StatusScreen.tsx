@@ -2,7 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import type { Gate } from '../../lib/auth/gate'
 import { formatPhone } from '../../lib/phone'
-import { UNIT_LABELS } from '../../lib/types'
+import { placementLabel } from '../../lib/types'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp, { type StampTone } from '../../ui/Stamp'
 import Wordmark from '../../ui/Wordmark'
@@ -10,19 +10,19 @@ import Wordmark from '../../ui/Wordmark'
 const COPY: Partial<Record<Gate, { title: string; body: string; stamp: string; tone: StampTone }>> = {
   pending: {
     title: 'Waiting for approval',
-    body: 'Your profile has been created. An executive needs to approve it before you can use the app.',
+    body: 'Your profile has been created. An admin needs to approve it before you can use the app.',
     stamp: 'Pending',
     tone: 'carbon',
   },
   deactivated: {
     title: 'Account deactivated',
-    body: 'Your account has been deactivated. Speak to a media executive if you think this is a mistake.',
+    body: 'Your account has been deactivated. Speak to a media admin if you think this is a mistake.',
     stamp: 'Void',
     tone: 'void',
   },
   'no-profile': {
     title: 'Profile not found',
-    body: 'We could not find your media team profile. Speak to a media executive.',
+    body: 'We could not find your media team profile. Speak to a media admin.',
     stamp: 'No record',
     tone: 'void',
   },
@@ -54,7 +54,7 @@ export default function StatusScreen({ gate }: { gate: Gate }) {
             {member && (
               <div className="mt-5 grid grid-cols-2 gap-4 rounded-lg bg-stock p-4">
                 <CouponField label="Name" className="col-span-2">{member.full_name}</CouponField>
-                <CouponField label="Unit">{UNIT_LABELS[member.unit]}</CouponField>
+                <CouponField label="Unit">{placementLabel(member)}</CouponField>
                 <CouponField label="Phone"><span className="carbon text-[0.9rem]">{formatPhone(member.phone)}</span></CouponField>
               </div>
             )}

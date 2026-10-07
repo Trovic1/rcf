@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { LEVELS, UNITS, UNIT_LABELS } from '../../lib/types'
+import { FIXED_UNIT_LEVEL, LEVELS, UNITS, UNIT_LABELS } from '../../lib/types'
 import Field from '../../ui/Field'
 import { signUp } from './api'
 import AuthLayout from './AuthLayout'
@@ -39,7 +39,7 @@ export default function SignUpPage() {
     <AuthLayout
       coupon="New member"
       title="Create your profile"
-      intro="An executive will approve you before you can use the app."
+      intro="An admin will approve you before you can use the app."
       footer={
         <>
           Already have an account?{' '}
@@ -56,18 +56,26 @@ export default function SignUpPage() {
             value={v.phone} onChange={set('phone')} aria-invalid={invalid('phone')} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Unit" error={errors.unit}>
-            <select className="field-input" value={v.unit} onChange={set('unit')} aria-invalid={invalid('unit')}>
-              <option value="">Choose…</option>
-              {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
-            </select>
-          </Field>
           <Field label="Level" error={errors.level}>
             <select className="field-input tnum" value={v.level} onChange={set('level')} aria-invalid={invalid('level')}>
               <option value="">Choose…</option>
               {LEVELS.map((l) => <option key={l} value={l}>{l}L</option>)}
             </select>
           </Field>
+          {Number(v.level) === FIXED_UNIT_LEVEL ? (
+            <Field label="Unit" error={errors.unit}>
+              <select className="field-input" value={v.unit} onChange={set('unit')} aria-invalid={invalid('unit')}>
+                <option value="">Choose…</option>
+                {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
+              </select>
+            </Field>
+          ) : (
+            v.level && (
+              <p className="self-end pb-3 text-sm text-ink-2">
+                {Number(v.level) === 500 ? '500L serve anywhere, so no unit.' : 'You rotate between units each week.'}
+              </p>
+            )
+          )}
         </div>
         <Field label="Password" error={errors.password} hint="At least 8 characters.">
           <input className="field-input" type="password" autoComplete="new-password" value={v.password} onChange={set('password')} aria-invalid={invalid('password')} />

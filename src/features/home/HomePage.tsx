@@ -1,5 +1,6 @@
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { formatPhone } from '../../lib/phone'
+import { ROLE_LABELS } from '../../lib/types'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
@@ -34,13 +35,13 @@ export default function HomePage() {
       </Coupon>
 
       <Coupon aria-label="Member pass">
-        <CouponHead right={<span className="caps text-[0.7rem] text-on-navy-2">{member.role === 'executive' ? 'Executive' : 'Organizer'}</span>}>
+        <CouponHead right={<span className="caps text-[0.7rem] text-on-navy-2">{ROLE_LABELS[member.role]}</span>}>
           Member pass
         </CouponHead>
         <div className="flex flex-col gap-4 px-5 pb-5 pt-4">
           <div className="flex items-start justify-between gap-3">
             <p className="text-[1.35rem] font-extrabold leading-tight [font-stretch:90%]">{member.full_name}</p>
-            <UnitRibbon unit={member.unit} className="mt-1 shrink-0" />
+            <UnitRibbon unit={member.unit} level={member.level} className="mt-1 shrink-0" />
           </div>
           <div className="grid grid-cols-3 gap-4">
             <CouponField label="Level"><span className="carbon">{member.level}L</span></CouponField>

@@ -9,7 +9,7 @@ vi.mock('./features/auth/api', () => ({ signIn: vi.fn(), signUp: vi.fn() }))
 vi.mock('./features/admin/api', () => ({ listMembers: vi.fn().mockResolvedValue([]), updateMember: vi.fn() }))
 
 const member = (overrides: Partial<Member> = {}): Member => ({
-  id: 'u1', full_name: 'Ada Obi', phone: '+2348031234567', unit: 'sound', level: 200,
+  id: 'u1', full_name: 'Ada Obi', phone: '+2348031234567', unit: null, level: 200,
   role: 'organizer', status: 'approved', created_at: '2026-10-06T00:00:00Z', ...overrides,
 })
 
@@ -48,7 +48,12 @@ test('organizer visiting /admin is sent home', () => {
   expect(screen.getByRole('heading', { name: /Welcome, Ada/ })).toBeInTheDocument()
 })
 
-test('executive sees the Admin tab', () => {
+test('executive does not see the Admin tab', () => {
   renderWith({ member: member({ role: 'executive' }) })
+  expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+})
+
+test('admin sees the Admin tab', () => {
+  renderWith({ member: member({ role: 'admin' }) })
   expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument()
 })
