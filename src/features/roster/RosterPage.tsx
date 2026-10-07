@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router'
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { shareText } from '../../lib/share'
 import { UNITS, UNIT_LABELS, placementLabel } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
-import { lagosTime, ticketDate } from '../../ui/format'
 import { fetchRosterMembers, fetchWeek, type RosterMember, type WeekData } from './api'
+import { fetchMyUnavailability, type Unavailability } from './attendanceApi'
+import EventRow from './EventRow'
 import ManageRoster from './ManageRoster'
 import { rosterWhatsapp } from './shuffle'
-import { EVENT_LABELS } from './types'
 import { addDays, weekLabel, weekStartFor } from './weeks'
 
 const EMPTY: WeekData = { week: null, assignments: [], events: [] }
@@ -41,6 +42,20 @@ export default function RosterPage() {
     setLoading(true)
     void load()
   }, [load])
+
+  const [unavailable, setUnavailable] = useState<Unavailability[]>([])
+  const eventIds = data.events.map((e) => e.id).join(',')
+  const loadUnavailable = useCallback(async () => {
+    if (!member || !eventIds) return setUnavailable([])
+    try {
+      setUnavailable(await fetchMyUnavailability(member.id, eventIds.split(',')))
+    } catch {
+      setUnavailable([])
+    }
+  }, [member, eventIds])
+  useEffect(() => {
+    void loadUnavailable()
+  }, [loadUnavailable])
 
   const names = useMemo(() => Object.fromEntries(members.map((m) => [m.id, m.full_name])), [members])
   const published = data.week?.status === 'published'
@@ -93,13 +108,8 @@ export default function RosterPage() {
             <Perforation />
             <ul className="divide-y divide-dashed divide-rule">
               {data.events.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <div>
-                    <p className="font-semibold">{EVENT_LABELS[e.kind]}</p>
-                    <p className="carbon text-[0.75rem]">{ticketDate(new Date(e.starts_at))}</p>
-                  </div>
-                  <span className="carbon text-[1.05rem]">{lagosTime(e.starts_at)}</span>
-                </li>
+                <EventRow key={e.id} event={e} memberId={member!.id} isExec={isExec}
+                  unavailable={unavailable.find((u) => u.event_id === e.id)} onChange={() => void loadUnavailable()} />
               ))}
             </ul>
           </Coupon>
@@ -140,6 +150,12 @@ export default function RosterPage() {
             )}
           </Coupon>
         </>
+      )}
+
+      {isExec && (
+        <Link to="/roster/attendance" className="btn btn-ghost btn-sm w-full">
+          <ClipboardList aria-hidden="true" size={15} /> Attendance record
+        </Link>
       )}
 
       {isExec && !loading && (

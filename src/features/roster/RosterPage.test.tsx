@@ -4,12 +4,14 @@ import { MemoryRouter } from 'react-router'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import type { Member } from '../../lib/types'
 import * as api from './api'
+import * as att from './attendanceApi'
 import RosterPage from './RosterPage'
 import type { Assignment, RosterEvent } from './types'
 import { weekEvents, weekStartFor } from './weeks'
 
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../../lib/share', () => ({ shareText: vi.fn() }))
+vi.mock('./attendanceApi', () => ({ fetchMyUnavailability: vi.fn().mockResolvedValue([]), markUnavailable: vi.fn(), withdrawUnavailable: vi.fn() }))
 vi.mock('./api', () => ({
   fetchWeek: vi.fn(), fetchPreviousAssignments: vi.fn(), fetchRosterMembers: vi.fn(), fetchServiceTimes: vi.fn(),
   createDraftWeek: vi.fn(), replaceAssignments: vi.fn(), updateAssignment: vi.fn(), addAssignment: vi.fn(),
@@ -97,4 +99,22 @@ test('Northgate picks warn when there is no 500L', async () => {
   await userEvent.click(within(manage).getByRole('checkbox', { name: 'Northgate: Bayo Ade' }))
   expect(api.updateAssignment).toHaveBeenCalledWith(ws, 'x1', { northgate: true })
   expect(await within(manage).findByText('No 500L picked for Northgate.')).toBeInTheDocument()
+})
+
+test('a member says they cannot make an upcoming service', async () => {
+  const future = events.map((e) => ({ ...e, starts_at: new Date(Date.now() + 86_400_000).toISOString() }))
+  setup('organizer', { ...published, events: future })
+  vi.mocked(att.markUnavailable).mockResolvedValue()
+  const mine = await screen.findByRole('region', { name: 'My post' })
+  await userEvent.click(within(mine).getAllByRole('button', { name: /Can't make it/ })[0])
+  await userEvent.type(within(mine).getByRole('textbox', { name: 'Reason' }), 'Exam')
+  await userEvent.click(within(mine).getByRole('button', { name: 'Send' }))
+  expect(att.markUnavailable).toHaveBeenCalledWith(future[0].id, 'me', 'Exam')
+})
+
+test('executives get a register link for each event', async () => {
+  setup('executive', published)
+  const mine = await screen.findByRole('region', { name: 'My post' })
+  expect(within(mine).getAllByRole('link', { name: /Register/ })).toHaveLength(4)
+  expect(screen.getByRole('link', { name: 'Attendance record' })).toBeInTheDocument()
 })

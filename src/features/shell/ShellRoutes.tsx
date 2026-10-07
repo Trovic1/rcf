@@ -8,6 +8,8 @@ import FuelForm from '../power/FuelForm'
 import MaintenanceForm from '../power/MaintenanceForm'
 import PowerPage from '../power/PowerPage'
 import PowerSummaryPage from '../power/PowerSummaryPage'
+import AttendancePage from '../roster/AttendancePage'
+import AttendanceRecordPage from '../roster/AttendanceRecordPage'
 import RosterPage from '../roster/RosterPage'
 import AppShell from './AppShell'
 
@@ -27,6 +29,8 @@ export default function ShellRoutes() {
         <Route path="power/maintenance" element={<MaintenanceForm />} />
         <Route path="power/summary" element={<PowerSummaryPage />} />
         <Route path="roster" element={<RosterPage />} />
+        <Route path="roster/attendance" element={<AttendanceRecordPage />} />
+        <Route path="roster/attendance/:eventId" element={<AttendancePage />} />
         <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
