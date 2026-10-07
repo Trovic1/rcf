@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { CalendarDays, House, LogOut, ShieldCheck, Video, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
+import { registerPush } from '../../lib/push'
 import Wordmark from '../../ui/Wordmark'
 
 interface Tab { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -15,6 +17,10 @@ const ADMIN_TAB: Tab = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 
 export default function AppShell() {
   const { member, signOut } = useAuth()
+  useEffect(() => {
+    // the shell only renders for approved members, so this phone can be linked to them
+    void registerPush()
+  }, [])
   const tabs = member?.role === 'admin' ? [...TABS, ADMIN_TAB] : TABS
   return (
     <div className="flex min-h-dvh flex-col bg-stock">

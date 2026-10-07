@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, MessageCircle } from 'lucide-react'
+import { BellRing, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { shareText } from '../../lib/share'
 import { UNITS, UNIT_LABELS, placementLabel } from '../../lib/types'
@@ -152,11 +152,16 @@ export default function RosterPage() {
         </>
       )}
 
-      {isExec && (
-        <Link to="/roster/attendance" className="btn btn-ghost btn-sm w-full">
-          <ClipboardList aria-hidden="true" size={15} /> Attendance record
+      <div className={`grid gap-3 ${isExec ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <Link to="/roster/reminders" className="btn btn-ghost btn-sm">
+          <BellRing aria-hidden="true" size={15} /> Reminders
         </Link>
-      )}
+        {isExec && (
+          <Link to="/roster/attendance" className="btn btn-ghost btn-sm">
+            <ClipboardList aria-hidden="true" size={15} /> Attendance record
+          </Link>
+        )}
+      </div>
 
       {isExec && !loading && (
         <ManageRoster weekStart={weekStart} data={data} members={members} onChange={load} />

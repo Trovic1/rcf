@@ -10,6 +10,7 @@ import PowerPage from '../power/PowerPage'
 import PowerSummaryPage from '../power/PowerSummaryPage'
 import AttendancePage from '../roster/AttendancePage'
 import AttendanceRecordPage from '../roster/AttendanceRecordPage'
+import RemindersPage from '../roster/RemindersPage'
 import RosterPage from '../roster/RosterPage'
 import AppShell from './AppShell'
 
@@ -30,6 +31,7 @@ export default function ShellRoutes() {
         <Route path="power/summary" element={<PowerSummaryPage />} />
         <Route path="roster" element={<RosterPage />} />
         <Route path="roster/attendance" element={<AttendanceRecordPage />} />
+        <Route path="roster/reminders" element={<RemindersPage />} />
         <Route path="roster/attendance/:eventId" element={<AttendancePage />} />
         <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
