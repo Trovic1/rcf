@@ -4,7 +4,10 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import AdminPage from '../admin/AdminPage'
 import HomePage from '../home/HomePage'
 import ObsPage from '../obs/ObsPage'
+import FuelForm from '../power/FuelForm'
+import MaintenanceForm from '../power/MaintenanceForm'
 import PowerPage from '../power/PowerPage'
+import PowerSummaryPage from '../power/PowerSummaryPage'
 import RosterPage from '../roster/RosterPage'
 import AppShell from './AppShell'
 
@@ -20,6 +23,9 @@ export default function ShellRoutes() {
         <Route index element={<HomePage />} />
         <Route path="obs" element={<ObsPage />} />
         <Route path="power" element={<PowerPage />} />
+        <Route path="power/fuel" element={<FuelForm />} />
+        <Route path="power/maintenance" element={<MaintenanceForm />} />
+        <Route path="power/summary" element={<PowerSummaryPage />} />
         <Route path="roster" element={<RosterPage />} />
         <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { CloudOff, Fuel, Play, Square, Trash2, Wrench, Zap, type LucideIcon } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
+import { CheckCircle2, CloudOff, Fuel, Play, Square, Trash2, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
@@ -62,6 +62,7 @@ export default function PowerPage() {
   const canLog = canLogPower(member)
   const isAdmin = member?.role === 'admin'
   const [justStarted, setJustStarted] = useState(false)
+  const flash = (useLocation().state as { flash?: string } | null)?.flash
 
   const entries = timeline(p.log, p.names)
   const days = [...new Set(entries.map((e) => lagosDayKey(e.at)))]
@@ -98,6 +99,11 @@ export default function PowerPage() {
         <span className="carbon pb-1 text-[0.78rem]">{ticketDate()}</span>
       </div>
 
+      {flash && (
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-ok/10 px-4 py-3 text-sm font-medium text-ok">
+          <CheckCircle2 aria-hidden="true" size={16} /> {flash}
+        </p>
+      )}
       {p.error && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{p.error}</p>}
       {p.pending > 0 && (
         <p className="flex items-center gap-2 rounded-lg bg-carbon-wash px-4 py-3 text-sm font-medium text-carbon">
