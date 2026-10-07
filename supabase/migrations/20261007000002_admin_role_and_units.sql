@@ -1,6 +1,26 @@
 -- Three levels: organizer < executive < admin. Only admins manage members.
 -- Units: 400L members have a fixed unit; everyone else has none (100-300L rotate weekly, 500L are not rostered).
 
+-- Swap the guard to protect the last admin first, so the promotion below is not blocked
+-- by the old last-executive rule.
+create or replace function public.guard_member_update() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.phone <> old.phone then
+    raise exception 'Phone number cannot be changed';
+  end if;
+  if old.role = 'admin' and old.status = 'approved'
+     and (new.role <> 'admin' or new.status <> 'approved')
+     and not exists (
+       select 1 from public.members
+       where role = 'admin' and status = 'approved' and id <> old.id
+     ) then
+    raise exception 'At least one approved admin is required';
+  end if;
+  return new;
+end;
+$$;
+
 -- The original first executive becomes the first admin.
 update public.members set role = 'admin' where role = 'executive' and status = 'approved';
 
@@ -37,24 +57,6 @@ begin
     nullif(new.raw_user_meta_data ->> 'unit', '')::public.unit,
     (new.raw_user_meta_data ->> 'level')::smallint
   );
-  return new;
-end;
-$$;
-
-create or replace function public.guard_member_update() returns trigger
-language plpgsql set search_path = '' as $$
-begin
-  if new.phone <> old.phone then
-    raise exception 'Phone number cannot be changed';
-  end if;
-  if old.role = 'admin' and old.status = 'approved'
-     and (new.role <> 'admin' or new.status <> 'approved')
-     and not exists (
-       select 1 from public.members
-       where role = 'admin' and status = 'approved' and id <> old.id
-     ) then
-    raise exception 'At least one approved admin is required';
-  end if;
   return new;
 end;
 $$;
