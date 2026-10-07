@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import type { Member } from '../../lib/types'
 
-export type MemberPatch = Partial<Pick<Member, 'role' | 'status' | 'unit' | 'level'>>
+export type MemberPatch = Partial<Pick<Member, 'role' | 'status' | 'unit'>>
 
 export async function listMembers(): Promise<Member[]> {
   const { data, error } = await supabase.from('members').select('*').order('full_name')

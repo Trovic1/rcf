@@ -86,6 +86,11 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
     expect(error?.message).toContain('Phone number cannot be changed')
   })
 
+  it('refuses to change a level, even for an admin', async () => {
+    const { error } = await adminUser.client.from('members').update({ level: 300 }).eq('id', organizer.id)
+    expect(error?.message).toContain('Level cannot be changed')
+  })
+
   it('blocks a deactivated member from reading other members', async () => {
     await setMember(pending.id, { status: 'deactivated' })
     const { data } = await pending.client.from('members').select('id')

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { formatPhone } from '../../lib/phone'
-import { FIXED_UNIT_LEVEL, LEVELS, ROLES, ROLE_LABELS, UNITS, UNIT_LABELS, type Level, type Member, type MemberRole, type Unit } from '../../lib/types'
+import { FIXED_UNIT_LEVEL, ROLES, ROLE_LABELS, UNITS, UNIT_LABELS, type Member, type MemberRole, type Unit } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
@@ -46,12 +46,6 @@ export default function AdminPage() {
     } finally {
       setBusyId(null)
     }
-  }
-
-  function changeLevel(x: Member, level: Level) {
-    // the database requires a unit for 400L and none for other levels
-    const unit = level === FIXED_UNIT_LEVEL ? (x.unit ?? 'sound') : null
-    void change(x, { level, unit })
   }
 
   function changeRole(x: Member, role: MemberRole) {
@@ -145,10 +139,7 @@ export default function AdminPage() {
                 ) : (
                   <UnitRibbon unit={null} level={x.level} />
                 )}
-                <select aria-label={`Level for ${x.full_name}`} className={`${selectCls} tnum`} value={x.level} disabled={busy}
-                  onChange={(e) => changeLevel(x, Number(e.target.value) as Level)}>
-                  {LEVELS.map((l) => <option key={l} value={l}>{l}L</option>)}
-                </select>
+                <span className="carbon text-[0.8rem]">{x.level}L</span>
                 {!isMe && x.status === 'approved' && (
                   <select aria-label={`Role for ${x.full_name}`} className={selectCls} value={x.role} disabled={busy}
                     onChange={(e) => changeRole(x, e.target.value as MemberRole)}>

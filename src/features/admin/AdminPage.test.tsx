@@ -59,14 +59,11 @@ test('only 400L members get a unit picker; others show their placement', async (
   expect(within(members).getAllByText('Rotates weekly').length).toBeGreaterThan(0)
 })
 
-test('moving a member off 400L clears their unit, moving onto 400L assigns one', async () => {
-  vi.mocked(updateMember).mockImplementation(async (id, patch) => ({ ...(id === 'f1' ? fourHundred : organizer), ...patch }))
+test('nobody gets a level picker; the level is shown as text', async () => {
   render(<AdminPage />)
   const members = await screen.findByRole('region', { name: 'Members' })
-  await userEvent.selectOptions(within(members).getByRole('combobox', { name: 'Level for Tunde Ade' }), '500')
-  expect(updateMember).toHaveBeenCalledWith('f1', { level: 500, unit: null })
-  await userEvent.selectOptions(within(members).getByRole('combobox', { name: 'Level for Ada Obi' }), '400')
-  expect(updateMember).toHaveBeenCalledWith('o1', { level: 400, unit: 'sound' })
+  expect(within(members).queryByRole('combobox', { name: /Level for/ })).not.toBeInTheDocument()
+  expect(within(members).getAllByText('200L').length).toBeGreaterThan(0)
 })
 
 test('shows the server error when an update is refused', async () => {
