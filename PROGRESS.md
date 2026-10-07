@@ -6,8 +6,8 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 
 | # | Stage | What you get | Plan | Status |
 |---|---|---|---|---|
-| 1 | Foundation | Sign-up / sign-in with phone, executive approval, members admin, tab shell, Android APK built by GitHub Actions | [plan](docs/superpowers/plans/2026-10-06-stage-1-foundation.md) | Planned |
-| 2 | Power | Generator start/stop, fuel purchases (with receipt photo), maintenance, service-due indicator, monthly summary (WhatsApp + PDF), offline queue | To write | — |
+| 1 | Foundation | Sign-up / sign-in with phone, admin approval, three roles (admin / executive / organizer), 400L-only units, locked levels, members admin, tab shell, duty-wallet design, Android APK built by GitHub Actions | [plan](docs/superpowers/plans/2026-10-06-stage-1-foundation.md) | Done |
+| 2 | Power | Generator start/stop, fuel purchases (with receipt photo), maintenance, service-due indicator, monthly summary (WhatsApp + PDF), offline queue, generator settings | [plan](docs/superpowers/plans/2026-10-07-stage-2-power.md) | Done — awaiting phone test |
 | 3 | Roster + reminders | Semesters, weekly pattern → duties, "I'm unavailable", executive reassign, WhatsApp roster share, push notifications (FCM), editable reminder rules (Sat 20:00 / Mon 14:00 / Wed 14:00) | To write | — |
 | 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | To write | — |
 | 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with safe confirms, mute + meters, health strip | To write | — |
@@ -15,13 +15,17 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 
 ## Setup checklist (Aniekan)
 
-- [ ] Supabase projects `rcf-media-dev` and `rcf-media` created, "Confirm email" off
-- [ ] `.env.local` (prod) and `.env.test.local` (dev) filled in
-- [ ] GitHub repo created (private) + Actions secrets added
+- [x] Supabase projects `rcf-media-dev` and `rcf-media` created, "Confirm email" off
+- [x] `.env.local` (prod) and `.env.test.local` (dev) filled in
+- [x] GitHub repo created (private) + Actions secrets added
 - [ ] Firebase project for push notifications (Stage 3)
 - [ ] OBS laptop: WebSocket server enabled + fixed IP in router (Stage 5)
 
 ## Notes / decisions
+
+- Power logging (interim): admins + 400L Power unit. Stage 3 adds whoever is on Power duty that week.
+- Levels are locked after sign-up (DB-enforced). Units only exist for 400L; 100–300L rotate weekly; 500L not rostered.
+- Design: "duty wallet" world (RCF navy #171032, Organizing Unit yellow #FBDB01, coupons and stamps). Contract in `.impeccable/surfaces/src-app-tsx.md`.
 
 - Login = phone + password via synthetic email `234XXXXXXXXXX@phone.rcfmedia.app` (no SMS costs).
 - APK built in GitHub Actions, so the PC needs no Android SDK.
