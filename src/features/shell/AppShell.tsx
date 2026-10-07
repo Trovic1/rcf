@@ -1,37 +1,58 @@
 import { NavLink, Outlet } from 'react-router'
+import { CalendarDays, House, LogOut, ShieldCheck, Video, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
+import Wordmark from '../../ui/Wordmark'
 
-const TABS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/obs', label: 'OBS' },
-  { to: '/power', label: 'Power' },
-  { to: '/roster', label: 'Roster' },
+interface Tab { to: string; label: string; icon: LucideIcon; end?: boolean }
+
+const TABS: Tab[] = [
+  { to: '/', label: 'Home', icon: House, end: true },
+  { to: '/obs', label: 'OBS', icon: Video },
+  { to: '/power', label: 'Power', icon: Zap },
+  { to: '/roster', label: 'Roster', icon: CalendarDays },
 ]
+const ADMIN_TAB: Tab = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 
 export default function AppShell() {
   const { member, signOut } = useAuth()
-  const tabs = member?.role === 'executive' ? [...TABS, { to: '/admin', label: 'Admin' }] : TABS
+  const tabs = member?.role === 'executive' ? [...TABS, ADMIN_TAB] : TABS
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-      <header className="flex items-center justify-between border-b border-line px-5 py-3">
-        <span className="text-sm font-semibold uppercase tracking-widest text-accent">RCF Media</span>
-        <button className="text-sm text-muted" onClick={() => void signOut()}>Sign out</button>
+    <div className="flex min-h-dvh flex-col bg-stock">
+      <header className="sticky top-0 z-20 bg-navy pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex h-14 max-w-xl items-center justify-between px-5">
+          <Wordmark className="h-7 w-auto" />
+          <button
+            className="caps flex h-10 items-center gap-2 rounded-md px-2 text-[0.72rem] text-on-navy-2 hover:text-on-navy"
+            onClick={() => void signOut()}
+          >
+            <LogOut aria-hidden="true" size={16} strokeWidth={2.25} />
+            Sign out
+          </button>
+        </div>
       </header>
-      <main className="flex-1 p-5 pb-28">
+
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)]">
+
+      <nav className="fixed inset-x-0 bottom-0 z-20 bg-navy pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-xl">
-          {tabs.map((t) => (
-            <li key={t.to} className="flex-1">
+          {tabs.map(({ to, label, icon: Icon, end }) => (
+            <li key={to} className="flex-1">
               <NavLink
-                to={t.to}
-                end={'end' in t ? t.end : false}
+                to={to}
+                end={end ?? false}
                 className={({ isActive }) =>
-                  `block py-4 text-center text-sm font-medium ${isActive ? 'text-accent' : 'text-muted'}`
+                  `relative flex h-16 flex-col items-center justify-center gap-1 ${isActive ? 'text-yellow' : 'text-on-navy-2 hover:text-on-navy'}`
                 }
               >
-                {t.label}
+                {({ isActive }) => (
+                  <>
+                    {isActive && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] bg-yellow" />}
+                    <Icon aria-hidden="true" size={21} strokeWidth={isActive ? 2.5 : 2} />
+                    <span className="caps text-[0.66rem]">{label}</span>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}

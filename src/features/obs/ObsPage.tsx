@@ -1,8 +1,9 @@
+import { Video } from 'lucide-react'
+import NotYetIssued from '../../ui/NotYetIssued'
+
 export default function ObsPage() {
   return (
-    <section className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold">OBS</h1>
-      <p className="text-muted">Scene switching and stream controls arrive in Stage 5.</p>
-    </section>
+    <NotYetIssued title="OBS" icon={Video} stage={5}
+      items={['Connect to the church OBS laptop', 'Switch scenes with one tap', 'Go live and record, with hold-to-confirm', 'Mute sources and watch levels']} />
   )
 }

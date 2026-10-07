@@ -1,8 +1,9 @@
+import { Zap } from 'lucide-react'
+import NotYetIssued from '../../ui/NotYetIssued'
+
 export default function PowerPage() {
   return (
-    <section className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold">Power</h1>
-      <p className="text-muted">Generator runs, fuel and maintenance arrive in Stage 2.</p>
-    </section>
+    <NotYetIssued title="Power" icon={Zap} stage={2}
+      items={['Start and stop the generator log', 'Record fuel purchases with receipts', 'Track maintenance and service due', 'Monthly fuel and cost summary']} />
   )
 }

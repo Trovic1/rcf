@@ -1,15 +1,257 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/archivo/wdth-italic.css";
+@import "@fontsource-variable/martian-mono/index.css";
 
 @theme {
-  --color-ink: #0b0d10;
-  --color-panel: #14181d;
-  --color-line: #232a31;
-  --color-text: #e8ecef;
-  --color-muted: #8a96a3;
-  --color-accent: #f5b301;
-  --color-live: #ff3b30;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* RCF FUTA brand */
+  --color-navy: #171032;
+  --color-navy-2: #221a4a;
+  --color-navy-3: #2e2560;
+  --color-yellow: #fbdb01;
+  --color-yellow-press: #e3c500;
+
+  /* coupon world */
+  --color-coupon: #ffffff;
+  --color-stock: #eef0f5;
+  --color-rule: #d5d8e3;
+  --color-ink: #171032;
+  --color-ink-2: #4a4766;
+  --color-carbon: #4b2e83;
+  --color-carbon-wash: #ece7f6;
+  --color-void: #d7263d;
+  --color-ok: #1f8a5b;
+
+  /* text on navy, tinted from the navy hue */
+  --color-on-navy: #f4f2ff;
+  --color-on-navy-2: #b9b3dc;
+
+  /* unit ribbons */
+  --color-unit-sound: #3b74e6;
+  --color-unit-stage: #e8622c;
+  --color-unit-multimedia: #8a4fe0;
+  --color-unit-power: #1f9d6b;
+
+  --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html, body, #root { min-height: 100%; }
-body { -webkit-tap-highlight-color: transparent; }
+@layer base {
+  html {
+    background: var(--color-navy);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-stretch: 100%;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--color-stock);
+    caret-color: var(--color-carbon);
+  }
+  ::selection {
+    background: var(--color-yellow);
+    color: var(--color-navy);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-yellow);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-navy);
+    border-radius: 4px;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule) transparent;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  input,
+  select,
+  button {
+    font: inherit;
+  }
+}
+
+@layer components {
+  /* Condensed heavy caps: tab labels, coupon heads */
+  .caps {
+    font-stretch: 75%;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  /* Extended black italic: the brand voice */
+  .display {
+    font-stretch: 125%;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -0.02em;
+    line-height: 0.95;
+  }
+  /* Carbon numerals: data figures */
+  .carbon {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    color: var(--color-carbon);
+    letter-spacing: -0.01em;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Coupon: white stock with half-circle notches on the perforation line */
+  .coupon {
+    position: relative;
+    background: var(--color-coupon);
+    border-radius: 14px;
+    box-shadow:
+      0 1px 0 rgb(23 16 50 / 0.06),
+      0 8px 24px -12px rgb(23 16 50 / 0.28);
+  }
+  .perf {
+    position: relative;
+    height: 0;
+    border-top: 2px dashed var(--color-rule);
+    margin: 0 14px;
+  }
+  .perf::before,
+  .perf::after {
+    content: "";
+    position: absolute;
+    top: -12px;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--color-stock);
+  }
+  .perf::before { left: -26px; }
+  .perf::after { right: -26px; }
+  .on-navy .perf::before,
+  .on-navy .perf::after {
+    background: var(--color-navy);
+  }
+
+  /* Tab-cap: chamfered label tab, like a coupon field head */
+  .tabcap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem 0.18rem;
+    font-size: 0.68rem;
+    line-height: 1;
+    clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 100%, 0 100%);
+  }
+
+  /* Chamfered controls */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3.25rem;
+    padding: 0 1.25rem;
+    font-stretch: 75%;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.95rem;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    transition:
+      transform 120ms var(--ease-out-expo),
+      background-color 120ms linear;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px) scale(0.99);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+  }
+  .btn-primary {
+    background: var(--color-yellow);
+    color: var(--color-navy);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-yellow-press);
+  }
+  .btn-navy {
+    background: var(--color-navy);
+    color: var(--color-on-navy);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  .btn-sm {
+    min-height: 2.5rem;
+    padding: 0 0.9rem;
+    font-size: 0.8rem;
+    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  }
+
+  /* Form field: ruled box with a tab-cap label */
+  .field-input {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0 0.95rem;
+    background: var(--color-coupon);
+    color: var(--color-ink);
+    border: 2px solid var(--color-rule);
+    border-radius: 6px;
+    font-size: 1.05rem;
+    font-weight: 500;
+    outline: none;
+    transition: border-color 120ms linear;
+    appearance: none;
+  }
+  .field-input:focus {
+    border-color: var(--color-carbon);
+    box-shadow: 0 0 0 3px var(--color-carbon-wash);
+  }
+  .field-input[aria-invalid="true"] {
+    border-color: var(--color-void);
+  }
+  select.field-input {
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-ink) 50%),
+      linear-gradient(135deg, var(--color-ink) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+    padding-right: 2.25rem;
+  }
+
+  /* Rubber stamp */
+  .stamp {
+    display: inline-block;
+    padding: 0.3rem 0.7rem 0.25rem;
+    border: 3px solid currentColor;
+    border-radius: 6px;
+    font-stretch: 75%;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    rotate: -8deg;
+    mix-blend-mode: multiply;
+    opacity: 0.88;
+    mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgb(0 0 0 / 0.75) 61%, #000 75%);
+  }
+  .stamp-press {
+    animation: stamp-press 420ms var(--ease-out-expo) both;
+  }
+}
+
+@keyframes stamp-press {
+  0% { opacity: 0; transform: scale(1.9); }
+  60% { opacity: 0.95; transform: scale(0.96); }
+  100% { opacity: 0.88; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-press { animation: none; }
+  .btn { transition: none; }
+}

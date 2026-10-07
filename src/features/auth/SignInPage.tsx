@@ -1,11 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { ArrowRight } from 'lucide-react'
+import Field from '../../ui/Field'
 import { signIn } from './api'
-
-export const inputClass =
-  'w-full rounded-xl border border-line bg-panel px-4 py-3 text-base outline-none focus:border-accent'
-export const buttonClass =
-  'w-full rounded-xl bg-accent px-4 py-3 font-semibold text-ink disabled:opacity-50'
+import AuthLayout from './AuthLayout'
 
 export default function SignInPage() {
   const [phone, setPhone] = useState('')
@@ -27,28 +25,32 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <header>
-        <p className="text-sm font-medium uppercase tracking-widest text-accent">RCF Media</p>
-        <h1 className="text-3xl font-semibold">Sign in</h1>
-      </header>
+    <AuthLayout
+      coupon="Member pass"
+      title="Sign in"
+      intro="Use the phone number you registered with."
+      footer={
+        <>
+          New to the media team?{' '}
+          <Link className="font-semibold text-carbon underline" to="/sign-up">Create your profile</Link>
+        </>
+      }
+    >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          Phone number
-          <input className={inputClass} type="tel" inputMode="tel" autoComplete="tel"
+        <Field label="Phone number">
+          <input className="field-input tnum" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567"
             value={phone} onChange={(e) => setPhone(e.target.value)} required />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <input className={inputClass} type="password" autoComplete="current-password"
+        </Field>
+        <Field label="Password">
+          <input className="field-input" type="password" autoComplete="current-password"
             value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </label>
-        {error && <p role="alert" className="text-sm text-live">{error}</p>}
-        <button className={buttonClass} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </Field>
+        {error && <p role="alert" className="text-sm font-medium text-void">{error}</p>}
+        <button className="btn btn-primary mt-2 w-full" disabled={busy}>
+          {busy ? 'Signing in…' : 'Sign in'}
+          {!busy && <ArrowRight aria-hidden="true" size={18} strokeWidth={2.5} />}
+        </button>
       </form>
-      <p className="text-center text-sm text-muted">
-        New to the media team? <Link className="text-accent underline" to="/sign-up">Create your profile</Link>
-      </p>
-    </main>
+    </AuthLayout>
   )
 }

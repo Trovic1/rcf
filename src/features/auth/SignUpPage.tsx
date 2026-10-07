@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { LEVELS, UNITS, UNIT_LABELS } from '../../lib/types'
+import Field from '../../ui/Field'
 import { signUp } from './api'
-import { buttonClass, inputClass } from './SignInPage'
+import AuthLayout from './AuthLayout'
 import { validateSignUp, type SignUpValues } from './validation'
 
 const empty: SignUpValues = { fullName: '', phone: '', unit: '', level: '', password: '', confirm: '' }
@@ -32,61 +33,51 @@ export default function SignUpPage() {
     }
   }
 
-  const fieldError = (key: keyof SignUpValues) =>
-    errors[key] && <span className="text-xs text-live">{errors[key]}</span>
+  const invalid = (key: keyof SignUpValues) => (errors[key] ? true : undefined)
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <header>
-        <p className="text-sm font-medium uppercase tracking-widest text-accent">RCF Media</p>
-        <h1 className="text-3xl font-semibold">Create your profile</h1>
-        <p className="mt-1 text-sm text-muted">An executive will approve you before you can use the app.</p>
-      </header>
+    <AuthLayout
+      coupon="New member"
+      title="Create your profile"
+      intro="An executive will approve you before you can use the app."
+      footer={
+        <>
+          Already have an account?{' '}
+          <Link className="font-semibold text-carbon underline" to="/">Sign in</Link>
+        </>
+      }
+    >
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm">
-          Full name
-          <input className={inputClass} autoComplete="name" value={v.fullName} onChange={set('fullName')} />
-          {fieldError('fullName')}
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Phone number
-          <input className={inputClass} type="tel" inputMode="tel" autoComplete="tel" value={v.phone} onChange={set('phone')} />
-          {fieldError('phone')}
-        </label>
+        <Field label="Full name" error={errors.fullName}>
+          <input className="field-input" autoComplete="name" value={v.fullName} onChange={set('fullName')} aria-invalid={invalid('fullName')} />
+        </Field>
+        <Field label="Phone number" error={errors.phone}>
+          <input className="field-input tnum" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567"
+            value={v.phone} onChange={set('phone')} aria-invalid={invalid('phone')} />
+        </Field>
         <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Unit
-            <select className={inputClass} value={v.unit} onChange={set('unit')}>
+          <Field label="Unit" error={errors.unit}>
+            <select className="field-input" value={v.unit} onChange={set('unit')} aria-invalid={invalid('unit')}>
               <option value="">Choose…</option>
               {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
             </select>
-            {fieldError('unit')}
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Level
-            <select className={inputClass} value={v.level} onChange={set('level')}>
+          </Field>
+          <Field label="Level" error={errors.level}>
+            <select className="field-input tnum" value={v.level} onChange={set('level')} aria-invalid={invalid('level')}>
               <option value="">Choose…</option>
               {LEVELS.map((l) => <option key={l} value={l}>{l}L</option>)}
             </select>
-            {fieldError('level')}
-          </label>
+          </Field>
         </div>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <input className={inputClass} type="password" autoComplete="new-password" value={v.password} onChange={set('password')} />
-          {fieldError('password')}
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Confirm password
-          <input className={inputClass} type="password" autoComplete="new-password" value={v.confirm} onChange={set('confirm')} />
-          {fieldError('confirm')}
-        </label>
-        {formError && <p role="alert" className="text-sm text-live">{formError}</p>}
-        <button className={buttonClass} disabled={busy}>{busy ? 'Creating…' : 'Create profile'}</button>
+        <Field label="Password" error={errors.password} hint="At least 8 characters.">
+          <input className="field-input" type="password" autoComplete="new-password" value={v.password} onChange={set('password')} aria-invalid={invalid('password')} />
+        </Field>
+        <Field label="Confirm password" error={errors.confirm}>
+          <input className="field-input" type="password" autoComplete="new-password" value={v.confirm} onChange={set('confirm')} aria-invalid={invalid('confirm')} />
+        </Field>
+        {formError && <p role="alert" className="text-sm font-medium text-void">{formError}</p>}
+        <button className="btn btn-primary mt-2 w-full" disabled={busy}>{busy ? 'Creating…' : 'Create profile'}</button>
       </form>
-      <p className="text-center text-sm text-muted">
-        Already have an account? <Link className="text-accent underline" to="/">Sign in</Link>
-      </p>
-    </main>
+    </AuthLayout>
   )
 }

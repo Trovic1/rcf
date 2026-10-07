@@ -1,8 +1,9 @@
+import { CalendarDays } from 'lucide-react'
+import NotYetIssued from '../../ui/NotYetIssued'
+
 export default function RosterPage() {
   return (
-    <section className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold">Roster</h1>
-      <p className="text-muted">The semester roster arrives in Stage 3.</p>
-    </section>
+    <NotYetIssued title="Roster" icon={CalendarDays} stage={3}
+      items={['Your duties for the semester', 'Sunday, Monday and Wednesday services', 'Mark yourself unavailable', 'Reminders before every duty']} />
   )
 }

@@ -17,3 +17,9 @@ CLAUDE.md
 AGENTS.md
 skills-lock.json
 .superpowers/
+.impeccable/refs/
+.impeccable/review/
+.impeccable/*.json
+!.impeccable/design.json
+.impeccable/questions/
+brand/*-x8.png
