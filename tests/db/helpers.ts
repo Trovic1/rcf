@@ -24,17 +24,23 @@ export interface TestUser {
   client: SupabaseClient
 }
 
-/** Creates an auth user through the same metadata contract the app uses, then signs in as them. */
-export async function createTestUser(
-  overrides: Partial<{ full_name: string; unit: string; level: number }> = {},
-): Promise<TestUser> {
+type Meta = { full_name: string; unit: string | null; level: number }
+
+/** Creates the auth user only (no sign-in), through the same metadata contract the app uses. */
+export async function createAuthUser(overrides: Partial<Meta> = {}) {
   const phone = randomPhone()
-  const { data, error } = await admin.auth.admin.createUser({
+  const result = await admin.auth.admin.createUser({
     email: phoneToAuthEmail(phone),
     password: PASSWORD,
     email_confirm: true,
-    user_metadata: { full_name: 'Test Member', phone, unit: 'sound', level: 200, ...overrides },
+    user_metadata: { full_name: 'Test Member', phone, unit: 'sound', level: 400, ...overrides },
   })
+  return { phone, ...result }
+}
+
+/** Creates an auth user, then signs in as them. Defaults to a 400L Sound member. */
+export async function createTestUser(overrides: Partial<Meta> = {}): Promise<TestUser> {
+  const { phone, data, error } = await createAuthUser(overrides)
   if (error) throw error
   const client = createClient(url, anonKey, { auth: { persistSession: false } })
   const { error: signInError } = await client.auth.signInWithPassword({
@@ -42,7 +48,7 @@ export async function createTestUser(
     password: PASSWORD,
   })
   if (signInError) throw signInError
-  return { id: data.user.id, phone, client }
+  return { id: data.user!.id, phone, client }
 }
 
 export async function setMember(id: string, patch: { role?: string; status?: string }) {
