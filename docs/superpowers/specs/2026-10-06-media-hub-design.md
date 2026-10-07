@@ -31,12 +31,16 @@ One installable app for the church media department (Sound, Stage, Multimedia, P
 
 | Role | Who | Permissions |
 |---|---|---|
-| Organizer | Every media team member | After approval: view roster, receive reminders, log generator runs / fuel / maintenance, use OBS remote, mark "I'm unavailable" on own duty, edit own log entries within 24 hours |
-| Executive | About 5 members (400/500 level) | Everything above, plus approve/reject sign-ups, deactivate members, change units, promote to executive, create and edit semesters and the roster, handle swaps and removals, edit or delete any log entry, compose and send announcements, set reminder schedules, change settings |
+| Organizer | Every approved media team member | View roster and announcements, receive reminders, use OBS remote, mark "I'm unavailable" on own duty. Log generator runs / fuel / maintenance **only while on Power duty that week** (edit own entries within 24 hours) |
+| Executive | The two 500L executives | Everything above, plus compose and send announcements and roster reminders to the group, create and edit the roster, adjust the weekly shuffle, handle swaps and removals |
+| Admin | Aniekan (the media admin) plus anyone an admin promotes | Everything above, plus approve/reject sign-ups, deactivate members, change units and levels, promote/demote organizers, executives and admins, log power entries at any time, edit or delete any log entry, set reminder schedules and settings |
 
-- Anyone can sign up with name, phone number, password, unit and level. New accounts are **Pending** and cannot use the app until an executive approves them.
+_Revised 2026-10-07: three levels replace the original two; power logging restricted to admins + that week's Power unit._
+
+- Anyone can sign up with name, phone number, password and level. **Only 400L members choose a unit** (their fixed place: Sound, Stage, Multimedia or Power). 100–300L members have no fixed unit (they rotate weekly, see §6); 500L members are not on the roster.
+- New accounts are **Pending** and cannot use the app until an admin approves them. At least one approved admin must always exist.
 - Login is phone number + password. No SMS codes, to avoid per-message costs.
-- The first executive account is Aniekan Victory, created during setup (seeded with their phone number at deploy time).
+- The first admin account is Aniekan Victory, created during setup.
 - Permissions are enforced in the database (row-level security), not only in the UI.
 
 ## 3. Platform and architecture
@@ -97,7 +101,7 @@ Bottom tab bar: **Home · OBS · Power · Roster**. Executives also see **Admin*
 
 | Table | Key fields |
 |---|---|
-| `members` | id (= auth user id), full_name, phone (unique), unit (sound / stage / multimedia / power), level (100–500), role (organizer / executive), status (pending / approved / deactivated), created_at |
+| `members` | id (= auth user id), full_name, phone (unique), unit (sound / stage / multimedia / power; required for 400L, empty otherwise), level (100–500), role (organizer / executive / admin), status (pending / approved / deactivated), created_at |
 | `semesters` | id, name, start_date, end_date, is_current |
 | `roster_patterns` | id, semester_id, weekday (sun / mon / wed), service_name, unit, member_id |
 | `duties` | id, semester_id, date, service_name, unit, member_id, unavailable (bool), unavailable_reason, updated_by |
@@ -123,6 +127,7 @@ Rules:
 3. "Generate duties" copies the pattern onto every matching date in the semester. Re-generating only fills dates that have no duties yet; manual edits are never overwritten.
 4. One-off services (special programmes) are added as individual dated duties with a custom service name.
 5. Swaps and removals are executive-only. Organizers flag "I'm unavailable" and executives reassign.
+6. **Who is rostered:** 400L members always serve in their fixed unit. 500L members are not rostered. 100–300L members are **shuffled weekly**: each week the app spreads them randomly and evenly across the four units; a member keeps the same unit for that week's Sunday, Monday and Wednesday services. An executive or admin can adjust the shuffle before publishing the week.
 
 ## 7. Reminders
 

@@ -10,10 +10,12 @@ web
 
 ## Users
 
-The media department of Redeemed Christian Fellowship (RCF), a university church fellowship in Nigeria. Members are students (100L–500L) serving in four units: Sound, Stage, Multimedia and Power.
+The media department of Redeemed Christian Fellowship (RCF), a university church fellowship in Nigeria. Members are students (100L–500L) serving across four units: Sound, Stage, Multimedia and Power.
 
-- **Organizers:** every media team member. They check their duties, log generator runs and fuel, and use the OBS remote.
-- **Executives:** about five senior members (400/500L). They approve members, build the semester roster, send announcements and fix logs.
+- **Organizers:** every media team member. They check their duties, use the OBS remote, and log generator runs and fuel when they are on Power duty that week.
+- **Executives:** the two 500L executives. They send announcements and reminders to the group and manage the roster.
+- **Admins:** Aniekan (media admin) and anyone an admin promotes. They approve members, assign roles and units, and handle all logs and settings.
+- **Units:** 400L members have a fixed unit (Sound, Stage, Multimedia, Power). 100–300L members rotate weekly between units. 500L members are not on the roster.
 
 The app is used mostly **at home or in the hostel**, e.g. checking tomorrow's roster or reading an announcement the evening before service. Some use happens on site: the OBS remote during service, and generator or fuel logging.
 
