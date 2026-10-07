@@ -10,7 +10,8 @@ export default defineConfig(({ mode }) => ({
   test: {
     globals: true,
     setupFiles: ['./tests/setup.ts'],
-    env: loadEnv(mode, process.cwd(), ''),
+    // placeholders keep the Supabase client importable where no .env exists (CI); unit tests mock all calls
+    env: { VITE_SUPABASE_URL: 'http://localhost:54321', VITE_SUPABASE_ANON_KEY: 'test-anon-key', ...loadEnv(mode, process.cwd(), '') },
     testTimeout: 20000,
     // this PC is slow to boot jsdom workers; fewer workers avoids start-up timeouts
     maxWorkers: 2,
