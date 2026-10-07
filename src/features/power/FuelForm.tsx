@@ -4,7 +4,7 @@ import { Fuel } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import Field from '../../ui/Field'
 import { fromLagosInput, toLagosInput } from '../../ui/format'
-import { canLogPower, fetchMemberNames, fetchSettings, uploadReceipt } from './api'
+import { canLogPower, fetchOnPowerDuty, fetchMemberNames, fetchSettings, uploadReceipt } from './api'
 import { formatNaira } from './calc'
 import LogFormShell from './LogFormShell'
 import { submitOp } from './sync'
@@ -29,7 +29,11 @@ export default function FuelForm() {
     fetchSettings().then((s) => setPrice(s.fuel_price_per_litre)).catch(() => setPrice(null))
   }, [])
 
-  if (!canLogPower(member)) return <Navigate to="/power" replace />
+  const [onDuty, setOnDuty] = useState<boolean | null>(null)
+  useEffect(() => {
+    fetchOnPowerDuty(member!.id).then(setOnDuty).catch(() => setOnDuty(false))
+  }, [member])
+  if (!canLogPower(member) && onDuty === false) return <Navigate to="/power" replace />
 
   function onLitres(value: string) {
     setLitres(value)

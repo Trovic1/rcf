@@ -1,10 +1,13 @@
+import { useEffect, useState } from 'react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { formatPhone } from '../../lib/phone'
-import { ROLE_LABELS } from '../../lib/types'
+import { ROLE_LABELS, UNIT_LABELS } from '../../lib/types'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
-import { monthYear, ticketDate } from '../../ui/format'
+import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
+import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
+import { EVENT_LABELS } from '../roster/types'
 
 export default function HomePage() {
   const { member } = useAuth()
@@ -18,21 +21,7 @@ export default function HomePage() {
         <span className="carbon pb-1 text-[0.78rem]">{ticketDate()}</span>
       </div>
 
-      <Coupon aria-label="Next duty">
-        <CouponHead right={<span className="caps text-[0.7rem] text-yellow">Duty wallet</span>}>Next duty</CouponHead>
-        <div className="grid grid-cols-3 gap-4 px-5 pb-5 pt-4">
-          <CouponField label="Service"><span className="text-ink-2/60">—</span></CouponField>
-          <CouponField label="Date"><span className="carbon text-ink-2/60">— —</span></CouponField>
-          <CouponField label="Time"><span className="carbon text-ink-2/60">--:--</span></CouponField>
-        </div>
-        <Perforation />
-        <div className="flex items-center gap-4 px-5 py-4">
-          <p className="flex-1 text-[0.95rem] text-ink-2">
-            Your duties will be issued here once the executives publish this semester's roster.
-          </p>
-          <Stamp label="Awaiting roster" className="shrink-0 text-[0.8rem]" />
-        </div>
-      </Coupon>
+      <NextDuty memberId={member.id} />
 
       <Coupon aria-label="Member pass">
         <CouponHead right={<span className="caps text-[0.7rem] text-on-navy-2">{ROLE_LABELS[member.role]}</span>}>
@@ -55,5 +44,54 @@ export default function HomePage() {
         </div>
       </Coupon>
     </div>
+  )
+}
+
+function postFor(duty: UpcomingDuty): string {
+  if (duty.event.kind === 'unit_meeting') return 'Everyone'
+  const a = duty.assignment
+  if (!a) return 'Not rostered'
+  if (duty.event.kind === 'sunday_service' && a.northgate) return 'Northgate'
+  return a.unit ? UNIT_LABELS[a.unit] : 'Any unit'
+}
+
+function NextDuty({ memberId }: { memberId: string }) {
+  const [duty, setDuty] = useState<UpcomingDuty | null | undefined>(undefined)
+
+  useEffect(() => {
+    let live = true
+    fetchNextDuty(memberId).then((d) => live && setDuty(d)).catch(() => live && setDuty(null))
+    return () => { live = false }
+  }, [memberId])
+
+  const when = duty ? relativeDay(duty.event.starts_at) : null
+  return (
+    <Coupon aria-label="Next duty">
+      <CouponHead right={<span className="caps text-[0.7rem] text-yellow">Duty wallet</span>}>Next duty</CouponHead>
+      <div className="grid grid-cols-3 gap-4 px-5 pb-5 pt-4">
+        <CouponField label="Service" className="col-span-3">
+          {duty ? <span className="text-[1.15rem] font-extrabold [font-stretch:90%]">{EVENT_LABELS[duty.event.kind]}</span> : <span className="text-ink-2/60">—</span>}
+        </CouponField>
+        <CouponField label="Date"><span className="carbon">{duty ? ticketDate(new Date(duty.event.starts_at)) : '— —'}</span></CouponField>
+        <CouponField label="Time"><span className="carbon">{duty ? lagosTime(duty.event.starts_at) : '--:--'}</span></CouponField>
+        <CouponField label="Post">{duty ? postFor(duty) : <span className="text-ink-2/60">—</span>}</CouponField>
+      </div>
+      <Perforation />
+      <div className="flex items-center gap-4 px-5 py-4">
+        {duty ? (
+          <>
+            <p className="flex-1 text-[0.95rem] text-ink-2">Starts {when} at {lagosTime(duty.event.starts_at)}.</p>
+            {when === 'today' && <Stamp label="Today" tone="ok" className="shrink-0 text-[0.8rem]" />}
+          </>
+        ) : (
+          <>
+            <p className="flex-1 text-[0.95rem] text-ink-2">
+              {duty === undefined ? 'Checking the roster…' : "Your duties will be issued here once the executives publish this week's roster."}
+            </p>
+            {duty === null && <Stamp label="Awaiting roster" className="shrink-0 text-[0.8rem]" />}
+          </>
+        )}
+      </div>
+    </Coupon>
   )
 }

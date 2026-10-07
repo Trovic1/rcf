@@ -1,10 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { Wrench } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import Field from '../../ui/Field'
 import { fromLagosInput, toLagosInput } from '../../ui/format'
-import { canLogPower } from './api'
+import { canLogPower, fetchOnPowerDuty } from './api'
 import LogFormShell from './LogFormShell'
 import { submitOp } from './sync'
 import { MAINTENANCE_LABELS, type MaintenanceKind } from './types'
@@ -22,7 +22,11 @@ export default function MaintenanceForm() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (!canLogPower(member)) return <Navigate to="/power" replace />
+  const [onDuty, setOnDuty] = useState<boolean | null>(null)
+  useEffect(() => {
+    fetchOnPowerDuty(member!.id).then(setOnDuty).catch(() => setOnDuty(false))
+  }, [member])
+  if (!canLogPower(member) && onDuty === false) return <Navigate to="/power" replace />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()

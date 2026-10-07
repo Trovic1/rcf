@@ -3,6 +3,7 @@ import type { QueuedOp } from '../../lib/offlineQueue'
 import type { Member } from '../../lib/types'
 import { monthRange } from './calc'
 import { classifyPowerError } from './errors'
+import { weekStartFor } from '../roster/weeks'
 import type { FuelPurchase, GeneratorRun, Maintenance, MaintenanceKind, PowerLog, PowerSettings } from './types'
 
 /** Admins, plus approved members whose fixed unit is Power (until the roster adds "Power duty this week"). */
@@ -13,6 +14,14 @@ export function canLogPower(m: Pick<Member, 'role' | 'unit' | 'status'> | null):
 function check<T>(result: { data: T; error: { code?: string; message: string } | null }): T {
   if (result.error) throw classifyPowerError(result.error)
   return result.data
+}
+
+/** Is this member on Power in this week's published roster? */
+export async function fetchOnPowerDuty(memberId: string): Promise<boolean> {
+  const rows = check(
+    await supabase.from('roster_assignments').select('member_id').eq('week_start', weekStartFor()).eq('member_id', memberId).eq('unit', 'power'),
+  ) as Array<{ member_id: string }>
+  return rows.length > 0
 }
 
 export async function fetchMonth(year: number, month: number): Promise<PowerLog> {

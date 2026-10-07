@@ -11,7 +11,7 @@ vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('./sync', () => ({ submitOp: vi.fn() }))
 vi.mock('./api', async (orig) => {
   const real = await orig<typeof import('./api')>()
-  return { canLogPower: real.canLogPower, fetchMemberNames: vi.fn(), fetchSettings: vi.fn(), uploadReceipt: vi.fn() }
+  return { canLogPower: real.canLogPower, fetchMemberNames: vi.fn(), fetchSettings: vi.fn(), uploadReceipt: vi.fn(), fetchOnPowerDuty: vi.fn().mockResolvedValue(false) }
 })
 
 function PowerHome() {

@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import { elapsed, lagosDayKey, lagosTime, ticketDate } from '../../ui/format'
-import { canLogPower, deleteEntry } from './api'
+import { canLogPower, deleteEntry, fetchOnPowerDuty } from './api'
 import { formatHours, formatNaira, monthLabel, runHours } from './calc'
 import { MAINTENANCE_LABELS, type PowerLog } from './types'
 import { usePower } from './usePower'
@@ -59,7 +59,11 @@ export default function PowerPage() {
   const { member } = useAuth()
   const p = usePower(member!.id)
   const now = useNow(30_000)
-  const canLog = canLogPower(member)
+  const [onDuty, setOnDuty] = useState(false)
+  useEffect(() => {
+    fetchOnPowerDuty(member!.id).then(setOnDuty).catch(() => setOnDuty(false))
+  }, [member])
+  const canLog = canLogPower(member) || onDuty
   const isAdmin = member?.role === 'admin'
   const [justStarted, setJustStarted] = useState(false)
   const flash = (useLocation().state as { flash?: string } | null)?.flash

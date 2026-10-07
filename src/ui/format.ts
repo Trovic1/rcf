@@ -45,3 +45,11 @@ export function elapsed(ms: number): string {
   const totalMinutes = Math.max(0, Math.floor(ms / 60_000))
   return `${Math.floor(totalMinutes / 60)}:${String(totalMinutes % 60).padStart(2, '0')}`
 }
+
+/** "today", "tomorrow" or "in 3 days", by Lagos calendar date. */
+export function relativeDay(iso: string, now: Date = new Date()): string {
+  const days = Math.round((Date.parse(`${lagosDayKey(iso)}T00:00:00Z`) - Date.parse(`${lagosDayKey(now.toISOString())}T00:00:00Z`)) / 86_400_000)
+  if (days <= 0) return 'today'
+  if (days === 1) return 'tomorrow'
+  return `in ${days} days`
+}

@@ -20,6 +20,7 @@ vi.mock('./api', async (orig) => {
     fetchSettings: vi.fn(),
     executeOp: vi.fn(),
     deleteEntry: vi.fn(),
+    fetchOnPowerDuty: vi.fn(),
   }
 })
 
@@ -33,7 +34,7 @@ const openRun: GeneratorRun = {
   started_by: 'u2', stopped_by: null, notes: null, created_at: new Date().toISOString(),
 }
 
-function setup(me: Member, opts: { open?: GeneratorRun | null } = {}) {
+function setup(me: Member, opts: { open?: GeneratorRun | null; onDuty?: boolean } = {}) {
   vi.mocked(useAuth).mockReturnValue({ member: me } as never)
   const now = new Date()
   vi.mocked(api.fetchMonth).mockResolvedValue({
@@ -49,6 +50,7 @@ function setup(me: Member, opts: { open?: GeneratorRun | null } = {}) {
   vi.mocked(api.fetchMemberNames).mockResolvedValue({ me: me.full_name, u2: 'Grace Ade' })
   vi.mocked(api.fetchSettings).mockResolvedValue({ service_interval_hours: 100, fuel_price_per_litre: 1200 })
   vi.mocked(api.executeOp).mockReset().mockResolvedValue()
+  vi.mocked(api.fetchOnPowerDuty).mockResolvedValue(opts.onDuty ?? false)
   localStorage.clear()
   render(<MemoryRouter><PowerPage /></MemoryRouter>)
 }
@@ -101,4 +103,9 @@ test('shows this month\'s totals and the timeline', async () => {
   expect(within(month).getByText('30.5')).toBeInTheDocument()
   const log = screen.getByRole('region', { name: 'Log' })
   expect(within(log).getByText(/Grace Ade/)).toBeInTheDocument()
+})
+
+test('whoever is on Power duty this week can log', async () => {
+  setup(member({ unit: null, level: 200 }), { onDuty: true })
+  expect(await screen.findByRole('button', { name: 'Start generator' })).toBeInTheDocument()
 })
