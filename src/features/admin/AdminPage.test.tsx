@@ -7,6 +7,7 @@ import type { Member } from '../../lib/types'
 
 vi.mock('./api', () => ({ listMembers: vi.fn(), updateMember: vi.fn() }))
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
+vi.mock('./GeneratorSettings', () => ({ default: () => null }))
 
 const m = (o: Partial<Member>): Member => ({
   id: 'x', full_name: 'X', phone: '+2348031234567', unit: null, level: 200,

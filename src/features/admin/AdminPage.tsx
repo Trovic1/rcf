@@ -7,6 +7,7 @@ import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
 import { listMembers, updateMember, type MemberPatch } from './api'
+import GeneratorSettings from './GeneratorSettings'
 
 const selectCls = 'field-input !min-h-10 !w-auto !py-0 !text-sm'
 
@@ -161,6 +162,8 @@ export default function AdminPage() {
           )
         })}
       </section>
+
+      <GeneratorSettings />
     </div>
   )
 }
