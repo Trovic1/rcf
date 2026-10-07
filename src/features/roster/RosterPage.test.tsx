@@ -1,0 +1,100 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { useAuth } from '../../lib/auth/AuthProvider'
+import type { Member } from '../../lib/types'
+import * as api from './api'
+import RosterPage from './RosterPage'
+import type { Assignment, RosterEvent } from './types'
+import { weekEvents, weekStartFor } from './weeks'
+
+vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
+vi.mock('../../lib/share', () => ({ shareText: vi.fn() }))
+vi.mock('./api', () => ({
+  fetchWeek: vi.fn(), fetchPreviousAssignments: vi.fn(), fetchRosterMembers: vi.fn(), fetchServiceTimes: vi.fn(),
+  createDraftWeek: vi.fn(), replaceAssignments: vi.fn(), updateAssignment: vi.fn(), addAssignment: vi.fn(),
+  setEventTime: vi.fn(), publishWeek: vi.fn(), deleteWeek: vi.fn(),
+}))
+
+const ws = weekStartFor()
+const times = { sunday_service_time: '06:40:00', weekday_service_time: '18:00:00', meeting_time: '17:00:00' }
+const events: RosterEvent[] = weekEvents(ws, times, '17:00').map((e, i) => ({ ...e, id: `e${i}`, week_start: ws }))
+
+const members: api.RosterMember[] = [
+  { id: 'me', full_name: 'Ada Obi', level: 200, unit: null, role: 'organizer' },
+  { id: 'x1', full_name: 'Bayo Ade', level: 300, unit: null, role: 'organizer' },
+  { id: 'x2', full_name: 'Tunde Ola', level: 400, unit: 'sound', role: 'organizer' },
+  { id: 'ex', full_name: 'Ese Exec', level: 500, unit: null, role: 'executive' },
+  { id: 'x3', full_name: 'Chi Eze', level: 200, unit: null, role: 'organizer' },
+  { id: 'x4', full_name: 'Dayo Uba', level: 300, unit: null, role: 'organizer' },
+]
+const assignments: Assignment[] = [
+  { week_start: ws, member_id: 'me', unit: 'sound', northgate: false },
+  { week_start: ws, member_id: 'x1', unit: 'power', northgate: false },
+  { week_start: ws, member_id: 'x2', unit: 'sound', northgate: false },
+  { week_start: ws, member_id: 'ex', unit: null, northgate: false },
+  { week_start: ws, member_id: 'x3', unit: 'stage', northgate: false },
+  { week_start: ws, member_id: 'x4', unit: 'multimedia', northgate: false },
+]
+
+function setup(role: Member['role'], data: api.WeekData) {
+  vi.mocked(useAuth).mockReturnValue({ member: { id: role === 'organizer' ? 'me' : 'ex', role, status: 'approved' } } as never)
+  vi.mocked(api.fetchWeek).mockResolvedValue(data)
+  vi.mocked(api.fetchPreviousAssignments).mockResolvedValue([])
+  vi.mocked(api.fetchRosterMembers).mockResolvedValue(members)
+  vi.mocked(api.fetchServiceTimes).mockResolvedValue(times)
+  for (const fn of [api.createDraftWeek, api.updateAssignment, api.publishWeek, api.replaceAssignments, api.setEventTime]) {
+    vi.mocked(fn).mockReset().mockResolvedValue()
+  }
+  render(<MemoryRouter><RosterPage /></MemoryRouter>)
+}
+
+const draft = { week: { week_start: ws, status: 'draft' as const, created_by: 'ex', published_by: null, published_at: null, created_at: '' }, assignments, events }
+const published = { ...draft, week: { ...draft.week, status: 'published' as const } }
+
+beforeEach(() => vi.spyOn(window, 'confirm').mockReturnValue(true))
+
+test('members are told a draft is not published yet', async () => {
+  setup('organizer', { week: null, assignments: [], events: [] })
+  expect(await screen.findByText(/hasn't been published yet/)).toBeInTheDocument()
+})
+
+test('members see their unit, the week\'s times and the team', async () => {
+  setup('organizer', published)
+  const mine = await screen.findByRole('region', { name: 'My post' })
+  expect(within(mine).getByText('Sound')).toBeInTheDocument()
+  expect(within(mine).getByText('06:40')).toBeInTheDocument()
+  expect(within(mine).getByText('17:00')).toBeInTheDocument()
+  const team = screen.getByRole('region', { name: 'Team' })
+  expect(within(team).getByText(/Bayo Ade/)).toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Manage roster' })).not.toBeInTheDocument()
+})
+
+test('an executive creates the week from a shuffle with its four events', async () => {
+  setup('executive', { week: null, assignments: [], events: [] })
+  await userEvent.click(await screen.findByRole('button', { name: 'Create this week\'s roster' }))
+  expect(api.createDraftWeek).toHaveBeenCalledWith(ws, 'ex', expect.any(Array), expect.any(Array))
+  const [, , drafts, evs] = vi.mocked(api.createDraftWeek).mock.calls[0]
+  expect(drafts).toHaveLength(members.length)
+  expect(drafts.find((d) => d.member_id === 'x2')?.unit).toBe('sound')
+  expect(evs.map((e) => e.kind)).toEqual(['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting'])
+})
+
+test('an executive edits a unit and publishes the draft', async () => {
+  setup('executive', draft)
+  const manage = await screen.findByRole('region', { name: 'Manage roster' })
+  await userEvent.selectOptions(within(manage).getByRole('combobox', { name: 'Unit for Ada Obi' }), 'stage')
+  expect(api.updateAssignment).toHaveBeenCalledWith(ws, 'me', { unit: 'stage' })
+  await userEvent.click(within(manage).getByRole('button', { name: 'Publish' }))
+  expect(api.publishWeek).toHaveBeenCalledWith(ws, 'ex')
+})
+
+test('Northgate picks warn when there is no 500L', async () => {
+  setup('executive', draft)
+  const manage = await screen.findByRole('region', { name: 'Manage roster' })
+  // after saving, the reload returns Bayo at Northgate
+  vi.mocked(api.fetchWeek).mockResolvedValue({ ...draft, assignments: assignments.map((a) => (a.member_id === 'x1' ? { ...a, northgate: true } : a)) })
+  await userEvent.click(within(manage).getByRole('checkbox', { name: 'Northgate: Bayo Ade' }))
+  expect(api.updateAssignment).toHaveBeenCalledWith(ws, 'x1', { northgate: true })
+  expect(await within(manage).findByText('No 500L picked for Northgate.')).toBeInTheDocument()
+})
