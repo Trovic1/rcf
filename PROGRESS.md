@@ -7,8 +7,8 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | # | Stage | What you get | Plan | Status |
 |---|---|---|---|---|
 | 1 | Foundation | Sign-up / sign-in with phone, admin approval, three roles (admin / executive / organizer), 400L-only units, locked levels, members admin, tab shell, duty-wallet design, Android APK built by GitHub Actions | [plan](docs/superpowers/plans/2026-10-06-stage-1-foundation.md) | Done |
-| 2 | Power | Generator start/stop, fuel purchases (with receipt photo), maintenance, service-due indicator, monthly summary (WhatsApp + PDF), offline queue, generator settings | [plan](docs/superpowers/plans/2026-10-07-stage-2-power.md) | Done — awaiting phone test |
-| 3 | Roster + reminders | Semesters, weekly pattern → duties, "I'm unavailable", executive reassign, WhatsApp roster share, push notifications (FCM), editable reminder rules (Sat 20:00 / Mon 14:00 / Wed 14:00) | To write | — |
+| 2 | Power | Generator start/stop, fuel purchases (with receipt photo), maintenance, service-due indicator, monthly summary (WhatsApp + PDF), offline queue, generator settings | [plan](docs/superpowers/plans/2026-10-07-stage-2-power.md) | Done, tested on phone |
+| 3 | Roster + attendance + reminders | 3a weekly roster (Sun→Wed), even shuffle w/o repeats, Northgate (Sunday, ≤4), Friday meeting, publish/share, Home next duty, Power-duty logging · 3b attendance register (present/absent/excused), record page, can't-make-it · 3c push reminders | [plan](docs/superpowers/plans/2026-10-07-stage-3-roster.md) | 3a+3b done, awaiting phone test · 3c needs Firebase |
 | 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | To write | — |
 | 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with safe confirms, mute + meters, health strip | To write | — |
 | 6 | Polish + launch | Visual polish pass, Vercel deploy for iPhone users, signed release APK, pilot on a midweek service | To write | — |
