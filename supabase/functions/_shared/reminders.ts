@@ -73,3 +73,64 @@ export function reminderMessage(
   }
   return { title: `${label} ${when} · ${time}`, body: `${label} ${when} at ${time}. Everyone is expected.` }
 }
+
+const START_WINDOW = 30 * 60_000
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** "Sun 11 Oct" in Lagos time. */
+function lagosDay(iso: string): string {
+  const d = new Date(Date.parse(iso) + LAGOS_OFFSET)
+  return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
+}
+
+/** Events that have just started (within the last half hour) and haven't had their "starts now" push. */
+export function dueStartReminders(events: ReminderEvent[], sent: Set<string>, now: Date): ReminderEvent[] {
+  const t = now.getTime()
+  return events.filter((e) => {
+    const start = Date.parse(e.starts_at)
+    return !sent.has(e.id) && t >= start && t < start + START_WINDOW
+  })
+}
+
+export function startMessage(
+  event: ReminderEvent,
+  assignment: { unit: Unit | null; northgate: boolean } | null,
+): { title: string; body: string } {
+  const label = EVENT_LABELS[event.kind]
+  const title = `${label} starts now · ${lagosClock(event.starts_at)}`
+  if (event.kind === 'unit_meeting') return { title, body: 'The unit meeting is starting. All members are expected.' }
+  if (assignment?.northgate && event.kind === 'sunday_service') return { title, body: `${label} is starting. You're at Northgate.` }
+  if (assignment?.unit) return { title, body: `${label} is starting. You're on ${UNIT_LABELS[assignment.unit]}.` }
+  return { title, body: `${label} is starting. Everyone is expected.` }
+}
+
+export interface OpenRun {
+  id: string
+  started_at: string
+  stopped_at: string | null
+  long_run_alerted_at: string | null
+}
+
+const LONG_RUN = 12 * 3_600_000
+
+/** Generator runs still open after 12 hours that haven't been alerted yet. */
+export function longRunAlerts<T extends OpenRun>(runs: T[], now: Date): T[] {
+  return runs.filter((r) => !r.stopped_at && !r.long_run_alerted_at && now.getTime() - Date.parse(r.started_at) >= LONG_RUN)
+}
+
+export function longRunMessage(startedAt: string, now: Date): { title: string; body: string } {
+  const hours = Math.floor((now.getTime() - Date.parse(startedAt)) / 3_600_000)
+  return {
+    title: `Generator on for ${hours} hours`,
+    body: `The generator has been running since ${lagosClock(startedAt)} ${lagosDay(startedAt)}. If it is not needed, switch it off and log the stop in OC-HUB.`,
+  }
+}
+
+/** Sent to every 500L when someone marks they can't make a service. */
+export function unavailableMessage(name: string, event: ReminderEvent, reason: string): { title: string; body: string } {
+  return {
+    title: `${name} can't make it`,
+    body: `${EVENT_LABELS[event.kind]}, ${lagosDay(event.starts_at)} · ${lagosClock(event.starts_at)}. Reason: ${reason}`,
+  }
+}

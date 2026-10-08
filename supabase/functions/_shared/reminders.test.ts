@@ -1,4 +1,4 @@
-import { dueReminders, reminderMessage, type ReminderEvent, type ReminderRule } from './reminders'
+import { dueReminders, dueStartReminders, longRunAlerts, longRunMessage, reminderMessage, startMessage, unavailableMessage, type ReminderEvent, type ReminderRule } from './reminders'
 
 const rules: ReminderRule[] = [
   { event_kind: 'sunday_service', days_before: 1, send_time: '20:00:00', enabled: true },
@@ -56,6 +56,55 @@ describe('reminderMessage', () => {
     expect(reminderMessage(meeting, { unit: 'sound', northgate: false }, 0)).toEqual({
       title: 'Unit meeting today · 17:00',
       body: 'Unit meeting today at 17:00. All members are expected.',
+    })
+  })
+})
+
+describe('service starts now', () => {
+  const sunday = { id: 'sun', kind: 'sunday_service' as const, starts_at: '2026-10-11T05:40:00Z' } // 06:40 Lagos
+
+  test('goes out from the start time for half an hour, once', () => {
+    expect(dueStartReminders([sunday], new Set(), new Date('2026-10-11T05:39:00Z'))).toEqual([])
+    expect(dueStartReminders([sunday], new Set(), new Date('2026-10-11T05:40:00Z'))).toEqual([sunday])
+    expect(dueStartReminders([sunday], new Set(), new Date('2026-10-11T06:05:00Z'))).toEqual([sunday])
+    expect(dueStartReminders([sunday], new Set(), new Date('2026-10-11T06:11:00Z'))).toEqual([])
+    expect(dueStartReminders([sunday], new Set(['sun']), new Date('2026-10-11T05:45:00Z'))).toEqual([])
+  })
+
+  test('says it is starting and where you are', () => {
+    expect(startMessage(sunday, { unit: 'sound', northgate: false })).toEqual({
+      title: 'Sunday Service starts now · 06:40',
+      body: "Sunday Service is starting. You're on Sound.",
+    })
+    expect(startMessage({ ...sunday, kind: 'unit_meeting' }, null).title).toBe('Unit meeting starts now · 06:40')
+  })
+})
+
+describe('generator on for 12+ hours', () => {
+  const now = new Date('2026-10-11T20:00:00Z')
+  const run = (started_at: string, extra: Record<string, string | null> = {}) => ({ id: started_at, started_at, stopped_at: null, long_run_alerted_at: null, ...extra })
+
+  test('alerts once for an open run started 12 or more hours ago', () => {
+    const long = run('2026-10-11T07:00:00Z')
+    expect(longRunAlerts([long, run('2026-10-11T09:00:00Z')], now)).toEqual([long])
+    expect(longRunAlerts([run('2026-10-11T07:00:00Z', { long_run_alerted_at: '2026-10-11T19:00:00Z' })], now)).toEqual([])
+    expect(longRunAlerts([run('2026-10-11T07:00:00Z', { stopped_at: '2026-10-11T19:30:00Z' })], now)).toEqual([])
+  })
+
+  test('the message says how long and since when', () => {
+    expect(longRunMessage('2026-10-11T07:00:00Z', now)).toEqual({
+      title: 'Generator on for 13 hours',
+      body: 'The generator has been running since 08:00 Sun 11 Oct. If it is not needed, switch it off and log the stop in OC-HUB.',
+    })
+  })
+})
+
+describe("can't make it", () => {
+  test('tells the 500L who, which service and why', () => {
+    const event = { id: 'e', kind: 'wednesday_service' as const, starts_at: '2026-10-14T17:00:00Z' }
+    expect(unavailableMessage('Ada Obi', event, 'Exam')).toEqual({
+      title: "Ada Obi can't make it",
+      body: 'Wednesday Service, Wed 14 Oct · 18:00. Reason: Exam',
     })
   })
 })

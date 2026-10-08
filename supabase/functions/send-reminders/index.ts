@@ -1,10 +1,14 @@
-// Sends roster/meeting reminders and scheduled announcements. Called every 15 minutes by pg_cron
-// (x-cron-secret header). Signed-in members can also call it with { mode: 'test' } to test their phone,
-// and executives with { mode: 'announce', id } to send an announcement immediately.
+// Sends roster/meeting reminders, "starts now" pushes, the 12-hour generator alert and scheduled announcements.
+// Called every 5 minutes by pg_cron (x-cron-secret header). Signed-in members can also call it with
+// { mode: 'test' } to test their phone, { mode: 'unavailable', event_id } after marking they can't make a
+// service (tells every 500L), and executives/admins with { mode: 'announce', id } to send an announcement now.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { announcementPush, announcementRecipients, type Unit as AnnUnit } from '../_shared/announcements.ts'
 import { createFcmSender } from '../_shared/fcm.ts'
-import { dueReminders, reminderMessage, type ReminderEvent, type ReminderRule, type Unit } from '../_shared/reminders.ts'
+import {
+  dueReminders, dueStartReminders, longRunAlerts, longRunMessage, reminderMessage, startMessage, unavailableMessage,
+  type OpenRun, type ReminderEvent, type ReminderRule, type Unit,
+} from '../_shared/reminders.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -43,6 +47,26 @@ Deno.serve(async (req) => {
     const { data: tokens } = await db.from('device_tokens').select('token').eq('member_id', user.id)
     if (!tokens?.length) return json({ sent: 0, error: 'No phone registered yet. Open the app on your Android phone and allow notifications.' })
     const sent = await sendTo(tokens, 'OC-HUB', 'Notifications are working on this phone.', { kind: 'test' })
+    return json({ sent })
+  }
+
+  // A member marked they can't make a service: every 500L hears about it.
+  if (body.mode === 'unavailable') {
+    const jwt = req.headers.get('Authorization')?.replace('Bearer ', '') ?? ''
+    const { data: { user } } = await db.auth.getUser(jwt)
+    if (!user) return json({ error: 'Sign in first.' }, 401)
+    const eventId = (body as { event_id?: string }).event_id ?? ''
+    const [{ data: mark }, { data: me }, { data: event }] = await Promise.all([
+      db.from('unavailability').select('reason').eq('event_id', eventId).eq('member_id', user.id).maybeSingle(),
+      db.from('members').select('full_name').eq('id', user.id).single(),
+      db.from('events').select('id, kind, starts_at').eq('id', eventId).single(),
+    ])
+    if (!mark || !me || !event) return json({ error: 'Nothing to tell.' }, 404)
+    const { data: seniors } = await db.from('members').select('id').eq('status', 'approved').eq('level', 500).neq('id', user.id)
+    const ids = (seniors ?? []).map((m) => m.id)
+    const { data: tokens } = ids.length ? await db.from('device_tokens').select('token').in('member_id', ids) : { data: [] }
+    const msg = unavailableMessage(me.full_name, event as ReminderEvent, mark.reason)
+    const sent = await sendTo(tokens ?? [], msg.title, msg.body, { kind: 'unavailable', event_id: eventId })
     return json({ sent })
   }
 
@@ -102,24 +126,26 @@ Deno.serve(async (req) => {
 
   const now = new Date()
   const horizon = new Date(now.getTime() + 2 * 86_400_000).toISOString()
+  const justStarted = new Date(now.getTime() - 30 * 60_000).toISOString()
   const { data: events, error } = await db
     .from('events')
     .select('id, kind, starts_at, week_start, roster_weeks!inner(status)')
     .eq('roster_weeks.status', 'published')
-    .gt('starts_at', now.toISOString())
+    .gt('starts_at', justStarted)
     .lt('starts_at', horizon)
   if (error) return json({ error: error.message }, 500)
+  const eventIds = (events ?? []).map((e) => e.id)
 
-  const [{ data: rules }, { data: log }] = await Promise.all([
+  const [{ data: rules }, { data: log }, { data: startLog }] = await Promise.all([
     db.from('reminder_rules').select('*'),
-    db.from('reminder_log').select('event_id').in('event_id', (events ?? []).map((e) => e.id)),
+    db.from('reminder_log').select('event_id').in('event_id', eventIds),
+    db.from('start_reminder_log').select('event_id').in('event_id', eventIds),
   ])
-  const due = dueReminders(events as ReminderEvent[], (rules ?? []) as ReminderRule[], new Set((log ?? []).map((l) => l.event_id)), now)
 
-  const results: Array<{ event: string; recipients: number }> = []
-  for (const event of due) {
+  type Posting = { unit: Unit | null; northgate: boolean } | null
+  /** Pushes to every approved member with a phone, worded for where each one is posted. Returns members reached. */
+  async function tellEveryone(event: ReminderEvent, word: (a: Posting) => { title: string; body: string }, kind: string) {
     const week = (events ?? []).find((e) => e.id === event.id)!.week_start as string
-    const rule = (rules as ReminderRule[]).find((r) => r.event_kind === event.kind)!
     const [{ data: members }, { data: assignments }] = await Promise.all([
       db.from('members').select('id').eq('status', 'approved'),
       db.from('roster_assignments').select('member_id, unit, northgate').eq('week_start', week),
@@ -130,13 +156,49 @@ Deno.serve(async (req) => {
     for (const memberId of ids) {
       const mine = (tokens ?? []).filter((t) => t.member_id === memberId)
       if (!mine.length) continue
-      const a = (assignments ?? []).find((x) => x.member_id === memberId) as { unit: Unit | null; northgate: boolean } | undefined
-      const msg = reminderMessage(event, a ?? null, rule.days_before)
-      if (await sendTo(mine, msg.title, msg.body, { kind: 'reminder', event_id: event.id })) recipients++
+      const a = (assignments ?? []).find((x) => x.member_id === memberId) as Posting | undefined
+      const msg = word(a ?? null)
+      if (await sendTo(mine, msg.title, msg.body, { kind, event_id: event.id })) recipients++
     }
-    // log even with zero recipients so the reminder is never retried for this event
-    await db.from('reminder_log').insert({ event_id: event.id, recipients })
+    return recipients
+  }
+
+  // Advance reminders (the night before / the afternoon of).
+  const results: Array<{ event: string; recipients: number }> = []
+  for (const event of dueReminders(events as ReminderEvent[], (rules ?? []) as ReminderRule[], new Set((log ?? []).map((l) => l.event_id)), now)) {
+    const rule = (rules as ReminderRule[]).find((r) => r.event_kind === event.kind)!
+    // logged first (even if nobody is reached) so an overlapping run can't send it twice
+    const { error: taken } = await db.from('reminder_log').insert({ event_id: event.id })
+    if (taken) continue
+    const recipients = await tellEveryone(event, (a) => reminderMessage(event, a, rule.days_before), 'reminder')
+    await db.from('reminder_log').update({ recipients }).eq('event_id', event.id)
     results.push({ event: event.id, recipients })
   }
-  return json({ checked: events?.length ?? 0, sent: results, announced })
+
+  // "Starts now", at the start time of each service and the unit meeting.
+  const started: Array<{ event: string; recipients: number }> = []
+  for (const event of dueStartReminders(events as ReminderEvent[], new Set((startLog ?? []).map((l) => l.event_id)), now)) {
+    const { error: taken } = await db.from('start_reminder_log').insert({ event_id: event.id })
+    if (taken) continue
+    const recipients = await tellEveryone(event, (a) => startMessage(event, a), 'starts')
+    await db.from('start_reminder_log').update({ recipients }).eq('event_id', event.id)
+    started.push({ event: event.id, recipients })
+  }
+
+  // The generator left on for 12+ hours: everyone is told, once per run.
+  const { data: openRuns } = await db.from('generator_runs').select('id, started_at, stopped_at, long_run_alerted_at')
+    .is('stopped_at', null).is('long_run_alerted_at', null)
+  const alerted: string[] = []
+  for (const run of longRunAlerts((openRuns ?? []) as OpenRun[], now)) {
+    const { data: claimed } = await db.from('generator_runs').update({ long_run_alerted_at: now.toISOString() })
+      .eq('id', run.id).is('long_run_alerted_at', null).select('id')
+    if (!claimed?.length) continue
+    const { data: members } = await db.from('members').select('id').eq('status', 'approved')
+    const { data: tokens } = await db.from('device_tokens').select('token').in('member_id', (members ?? []).map((m) => m.id))
+    const msg = longRunMessage(run.started_at, now)
+    await sendTo(tokens ?? [], msg.title, msg.body, { kind: 'generator' })
+    alerted.push(run.id)
+  }
+
+  return json({ checked: events?.length ?? 0, sent: results, started, alerted, announced })
 })

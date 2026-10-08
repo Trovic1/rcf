@@ -50,8 +50,10 @@ export async function fetchMyUnavailability(memberId: string, eventIds: string[]
   ) as Unavailability[]
 }
 
+/** Records that a member can't make a service, then lets every 500L know (a failed push doesn't undo the record). */
 export async function markUnavailable(eventId: string, memberId: string, reason: string): Promise<void> {
   check(await supabase.from('unavailability').insert({ event_id: eventId, member_id: memberId, reason: reason.trim() }))
+  await supabase.functions.invoke('send-reminders', { body: { mode: 'unavailable', event_id: eventId } }).catch(() => {})
 }
 
 export async function withdrawUnavailable(eventId: string, memberId: string): Promise<void> {
