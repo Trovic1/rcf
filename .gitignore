@@ -6,6 +6,7 @@ build/
 !.env.example
 *.keystore
 *.jks
+*.p12
 google-services.json
 android/app/release/
 .vercel/
