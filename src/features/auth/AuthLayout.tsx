@@ -25,7 +25,7 @@ export default function AuthLayout({ coupon, title, intro, children, footer }: {
 
       <main className="mx-auto -mt-16 max-w-md px-4 pb-10">
         <Coupon as="section">
-          <CouponHead right={<span className="caps text-[0.7rem] text-yellow">RCF Media</span>}>{coupon}</CouponHead>
+          <CouponHead right={<span className="caps text-[0.7rem] text-yellow">OC-HUB</span>}>{coupon}</CouponHead>
           <div className="px-5 pb-6 pt-5">
             <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-ink [font-stretch:90%]">{title}</h1>
             {intro && <p className="mt-1.5 text-[0.95rem] text-ink-2">{intro}</p>}

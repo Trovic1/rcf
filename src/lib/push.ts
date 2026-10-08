@@ -27,7 +27,7 @@ export async function registerPush(): Promise<void> {
   await PushNotifications.addListener('registrationError', (e) => console.error('Push registration failed', e))
   // Android hands notifications to the app instead of the shade while it is open: show them in-app.
   await PushNotifications.addListener('pushNotificationReceived', (n) => {
-    const detail: PushDetail = { title: n.title ?? 'RCF Media', body: n.body ?? '' }
+    const detail: PushDetail = { title: n.title ?? 'OC-HUB', body: n.body ?? '' }
     window.dispatchEvent(new CustomEvent(PUSH_EVENT, { detail }))
   })
   await PushNotifications.register()

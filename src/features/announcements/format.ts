@@ -13,5 +13,5 @@ export function whenLabel(a: Announcement): string {
 
 export function announcementWhatsapp(a: Announcement): string {
   const to = a.audience_units ? ` (${audienceLabel(a.audience_units)})` : ''
-  return `📢 *RCF Media${to}: ${a.title}*\n\n${a.body}`
+  return `📢 *OC-HUB${to}: ${a.title}*\n\n${a.body}`
 }

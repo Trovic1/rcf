@@ -67,7 +67,7 @@ export function rosterWhatsapp(weekStart: string, assignments: Assignment[], nam
   }
   const name = (id: string) => names[id] ?? 'Member'
   const lines = [
-    `📋 *RCF Media roster · ${weekLabel(weekStart)}*`,
+    `📋 *OC-HUB roster · ${weekLabel(weekStart)}*`,
     `Sun ${at('sunday_service')} · Mon ${at('monday_service')} · Wed ${at('wednesday_service')} · Unit meeting Fri ${at('unit_meeting')}`,
     '',
   ]

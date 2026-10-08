@@ -103,7 +103,7 @@ test('rosterWhatsapp lists units, Northgate and times', () => {
     .map((e, i) => ({ ...e, id: String(i), week_start: '2026-10-04' }))
   const text = rosterWhatsapp('2026-10-04', assignments, { a: 'Ada', b: 'Bayo', c: 'Chidi', d: 'Dami', e: 'Emeka' }, events)
   expect(text).toBe([
-    '📋 *RCF Media roster · Sun 4 – Wed 7 Oct*',
+    '📋 *OC-HUB roster · Sun 4 – Wed 7 Oct*',
     'Sun 06:40 · Mon 18:00 · Wed 18:00 · Unit meeting Fri 17:00',
     '',
     '🔊 *Sound:* Ada, Bayo',

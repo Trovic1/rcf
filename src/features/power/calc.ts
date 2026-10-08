@@ -101,7 +101,7 @@ export function monthLabel(year: number, month: number): string {
 
 export function whatsappSummary(s: MonthSummary, year: number, month: number, service: ServiceStatus): string {
   const lines = [
-    `⚡ *RCF Media · Power report – ${monthLabel(year, month)}*`,
+    `⚡ *OC-HUB · Power report – ${monthLabel(year, month)}*`,
     `Generator: ${formatHours(s.runHours)} h over ${s.runCount} run${s.runCount === 1 ? '' : 's'}`,
     `Fuel: ${s.litres} L · ${formatNaira(s.fuelCost)}`,
     `Maintenance: ${formatNaira(s.maintenanceCost)}`,

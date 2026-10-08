@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Sign in first.' }, 401)
     const { data: tokens } = await db.from('device_tokens').select('token').eq('member_id', user.id)
     if (!tokens?.length) return json({ sent: 0, error: 'No phone registered yet. Open the app on your Android phone and allow notifications.' })
-    const sent = await sendTo(tokens, 'RCF Media', 'Notifications are working on this phone.', { kind: 'test' })
+    const sent = await sendTo(tokens, 'OC-HUB', 'Notifications are working on this phone.', { kind: 'test' })
     return json({ sent })
   }
 

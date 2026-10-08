@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <rect data-bg="" width="1024" height="1024" fill="#171032"/>
+  <defs>
+    <mask id="notches">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <circle cx="232" cy="512" r="40" fill="#000"/>
+      <circle cx="792" cy="512" r="40" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#notches)">
+    <rect x="232" y="337" width="560" height="350" rx="32" fill="#FBDB01"/>
+  </g>
+  <line x1="712" y1="364" x2="712" y2="660" stroke="#171032" stroke-width="10" stroke-dasharray="18 16" stroke-linecap="round"/>
+  <circle cx="372" cy="512" r="66" fill="none" stroke="#171032" stroke-width="48"/>
+  <path d="M 612.6 469.6 A 66 66 0 1 0 612.6 554.4" fill="none" stroke="#171032" stroke-width="48"/>
+</svg>

@@ -1,5 +1,5 @@
 // A stand-in for OBS Studio's built-in WebSocket server (obs-websocket protocol v5), for developing and
-// testing the RCF Media OBS remote without the church laptop.
+// testing the OC-HUB OBS remote without the church laptop.
 //
 //   node tools/mock-obs/server.mjs                     # no password, port 4455
 //   node tools/mock-obs/server.mjs --password secret --port 4455
@@ -59,7 +59,7 @@ export function startMockObs({ port = 4455, password = '', meterIntervalMs = 100
   const handlers = {
     GetVersion: () => ({
       obsVersion: '30.2.0', obsWebSocketVersion: '5.5.0', rpcVersion: 1, availableRequests: Object.keys(handlers),
-      supportedImageFormats: ['png', 'jpg'], platform: 'windows', platformDescription: 'Mock OBS for RCF Media',
+      supportedImageFormats: ['png', 'jpg'], platform: 'windows', platformDescription: 'Mock OBS for OC-HUB',
     }),
     GetSceneList: () => ({
       currentProgramSceneName: state.program, currentProgramSceneUuid: uuid(state.program),

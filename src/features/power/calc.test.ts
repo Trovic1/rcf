@@ -91,7 +91,7 @@ test('whatsappSummary reads as a plain report', () => {
     { hoursSince: 6, dueIn: 94, overdue: false, lastServiceAt: '2026-10-05T00:00:00Z' },
   )
   expect(text).toBe([
-    '⚡ *RCF Media · Power report – October 2026*',
+    '⚡ *OC-HUB · Power report – October 2026*',
     'Generator: 5.0 h over 2 runs',
     'Fuel: 30.5 L · ₦36,600',
     'Maintenance: ₦8,000',

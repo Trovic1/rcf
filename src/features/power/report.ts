@@ -76,6 +76,6 @@ export async function buildPowerPdf(log: PowerLog, summary: MonthSummary, servic
 
   doc.setFontSize(8)
   doc.setTextColor(...MUTED)
-  doc.text(`Generated ${new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })} · RCF Media app`, left, 820)
+  doc.text(`Generated ${new Date().toLocaleString('en-GB', { timeZone: 'Africa/Lagos' })} · OC-HUB app`, left, 820)
   return doc.output('blob')
 }

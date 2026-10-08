@@ -61,7 +61,7 @@ export default function ObsPage() {
         <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">OBS</h1>
         <Coupon>
           <CouponHead><Video aria-hidden="true" size={14} strokeWidth={2.5} /> OBS remote</CouponHead>
-          <p className="px-5 py-5 text-[0.95rem] text-ink-2">The OBS remote works in the RCF Media Android app, on the church Wi-Fi. Browsers block it on the website.</p>
+          <p className="px-5 py-5 text-[0.95rem] text-ink-2">The OBS remote works in the OC-HUB Android app, on the church Wi-Fi. Browsers block it on the website.</p>
         </Coupon>
       </div>
     )
