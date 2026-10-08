@@ -6,6 +6,7 @@ import HomePage from './HomePage'
 
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../roster/api', () => ({ fetchNextDuty: vi.fn() }))
+vi.mock('../announcements/AnnouncementsFeed', () => ({ default: () => null }))
 
 const me: Member = {
   id: 'me', full_name: 'Ada Obi', phone: '+2348031234567', unit: null, level: 200,

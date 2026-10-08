@@ -6,6 +6,7 @@ import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
 import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
+import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
 import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
 import { EVENT_LABELS } from '../roster/types'
 
@@ -22,6 +23,8 @@ export default function HomePage() {
       </div>
 
       <NextDuty memberId={member.id} />
+
+      <AnnouncementsFeed />
 
       <Coupon aria-label="Member pass">
         <CouponHead right={<span className="caps text-[0.7rem] text-on-navy-2">{ROLE_LABELS[member.role]}</span>}>

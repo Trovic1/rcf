@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import AdminPage from '../admin/AdminPage'
+import AnnouncementsPage from '../announcements/AnnouncementsPage'
+import ComposeAnnouncement from '../announcements/ComposeAnnouncement'
 import HomePage from '../home/HomePage'
 import ObsPage from '../obs/ObsPage'
 import FuelForm from '../power/FuelForm'
@@ -33,6 +35,8 @@ export default function ShellRoutes() {
         <Route path="roster/attendance" element={<AttendanceRecordPage />} />
         <Route path="roster/reminders" element={<RemindersPage />} />
         <Route path="roster/attendance/:eventId" element={<AttendancePage />} />
+        <Route path="announcements" element={<AnnouncementsPage />} />
+        <Route path="announcements/new" element={<ComposeAnnouncement />} />
         <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

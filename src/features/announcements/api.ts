@@ -1,0 +1,58 @@
+import { supabase } from '../../lib/supabase'
+import type { Unit } from '../../lib/types'
+
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  /** null = everyone */
+  audience_units: Unit[] | null
+  send_at: string
+  sent_at: string | null
+  recipients: number
+  created_by: string
+  created_at: string
+}
+
+function check<T>(result: { data: T; error: { message: string } | null }): T {
+  if (result.error) throw new Error(result.error.message)
+  return result.data
+}
+
+/** Announcements this member may see (executives also see scheduled ones), newest first. */
+export async function fetchAnnouncements(limit = 50): Promise<Announcement[]> {
+  return check(await supabase.from('announcements').select('*').order('send_at', { ascending: false }).limit(limit)) as Announcement[]
+}
+
+export async function fetchReadIds(memberId: string): Promise<Set<string>> {
+  const rows = check(await supabase.from('announcement_reads').select('announcement_id').eq('member_id', memberId)) as Array<{ announcement_id: string }>
+  return new Set(rows.map((r) => r.announcement_id))
+}
+
+export async function markRead(announcementId: string, memberId: string): Promise<void> {
+  check(await supabase.from('announcement_reads').upsert({ announcement_id: announcementId, member_id: memberId }))
+}
+
+export interface NewAnnouncement {
+  title: string
+  body: string
+  audience_units: Unit[] | null
+  send_at: string
+}
+
+export async function createAnnouncement(input: NewAnnouncement, memberId: string): Promise<Announcement> {
+  return check(await supabase.from('announcements').insert({ ...input, created_by: memberId }).select().single()) as Announcement
+}
+
+/** Pushes an announcement to its audience right away. Returns how many members' phones received it. */
+export async function sendNow(id: string): Promise<number> {
+  const { data, error } = await supabase.functions.invoke('send-reminders', { body: { mode: 'announce', id } })
+  if (error) throw new Error('Saved, but could not reach the notification service. It will go out within 15 minutes.')
+  const result = data as { recipients?: number; error?: string }
+  if (result.error) throw new Error(result.error)
+  return result.recipients ?? 0
+}
+
+export async function deleteAnnouncement(id: string): Promise<void> {
+  check(await supabase.from('announcements').delete().eq('id', id))
+}
