@@ -82,5 +82,17 @@ test('controls are off while reconnecting', () => {
   show({ ...connected, status: 'reconnecting' })
   expect(screen.getByRole('button', { name: 'Hold to go live' })).toBeDisabled()
   expect(within(screen.getByRole('region', { name: 'Scenes' })).getByRole('button', { name: 'Pulpit Close' })).toBeDisabled()
-  expect(screen.getByText(/Reconnecting/i)).toBeInTheDocument()
+  expect(screen.getAllByText(/Reconnecting/i).length).toBeGreaterThan(0)
+})
+
+test('a dropped connection is announced loudly, not just greyed out', () => {
+  show({ ...connected, status: 'reconnecting', error: 'Lost connection to OBS. Reconnecting…' })
+  const alert = screen.getByRole('alert')
+  expect(alert).toHaveTextContent(/Lost connection to OBS/)
+  expect(alert).toHaveTextContent(/paused/i)
+})
+
+test('a drop is announced even before OBS gives a reason', () => {
+  show({ ...connected, status: 'reconnecting', error: null })
+  expect(screen.getByRole('alert')).toHaveTextContent(/Lost connection to OBS/)
 })

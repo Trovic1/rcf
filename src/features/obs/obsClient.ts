@@ -43,6 +43,11 @@ const INITIAL: ObsState = {
 const AUTH_FAILED = 4009
 const MAX_RETRY_MS = 15_000
 const POLL_MS = 2_000
+// OBS answers in milliseconds on a LAN; this long without a reply means the link is dead even if the socket looks open
+const REQUEST_TIMEOUT_MS = 5_000
+const LOST = 'Lost connection to OBS. Reconnecting…'
+
+class ObsTimeout extends Error {}
 
 /** Talks to OBS Studio's WebSocket server (protocol v5): connects, reconnects, and keeps a live snapshot. */
 export class ObsController {
@@ -55,9 +60,13 @@ export class ObsController {
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private pollTimer: ReturnType<typeof setInterval> | null = null
   private readonly retryBaseMs: number
+  private readonly requestTimeoutMs: number
+  private readonly pollMs: number
 
-  constructor(opts: { retryBaseMs?: number } = {}) {
+  constructor(opts: { retryBaseMs?: number; requestTimeoutMs?: number; pollMs?: number } = {}) {
     this.retryBaseMs = opts.retryBaseMs ?? 1000
+    this.requestTimeoutMs = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS
+    this.pollMs = opts.pollMs ?? POLL_MS
   }
 
   getState = (): ObsState => this.state
@@ -126,15 +135,15 @@ export class ObsController {
       // a half-loaded session will be refreshed by the next poll or event
     }
     this.set({ status: 'connected', error: null })
-    this.pollTimer = setInterval(() => void this.poll(), POLL_MS)
+    this.pollTimer = setInterval(() => void this.poll(), this.pollMs)
   }
 
-  private scheduleRetry() {
+  private scheduleRetry(reason?: string) {
     if (this.manual) return
     this.clearTimers()
     const delay = Math.min(this.retryBaseMs * 2 ** this.retries, MAX_RETRY_MS)
     this.retries += 1
-    this.set({ status: 'reconnecting', error: this.retries > 2 ? `Can't reach OBS at ${this.config?.host}. Retrying…` : null })
+    this.set({ status: 'reconnecting', error: reason ?? (this.retries > 2 ? `Can't reach OBS at ${this.config?.host}. Retrying…` : null) })
     this.retryTimer = setTimeout(() => void this.attempt(), delay)
   }
 
@@ -200,26 +209,47 @@ export class ObsController {
     this.set({ inputs: withMute })
   }
 
+  private timed<T>(p: Promise<T>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const t = setTimeout(() => reject(new ObsTimeout('OBS did not answer')), this.requestTimeoutMs)
+      p.then((v) => { clearTimeout(t); resolve(v) }, (e) => { clearTimeout(t); reject(e) })
+    })
+  }
+
+  /** The socket is open but OBS has gone quiet: drop it and reconnect, so nobody is fooled into thinking it's live. */
+  private dropDeadLink(socket: OBSWebSocket) {
+    if (socket !== this.socket) return
+    this.socket = null
+    void socket.disconnect().catch(() => {})
+    this.scheduleRetry(LOST)
+  }
+
   private async poll() {
     const socket = this.socket
     if (!socket) return
     try {
-      const [stream, record, stats] = await Promise.all([socket.call('GetStreamStatus'), socket.call('GetRecordStatus'), socket.call('GetStats')])
+      const [stream, record, stats] = await this.timed(Promise.all([socket.call('GetStreamStatus'), socket.call('GetRecordStatus'), socket.call('GetStats')]))
       this.set({
         streaming: { active: stream.outputActive, startedAt: stream.outputActive ? Date.now() - stream.outputDuration : null },
         recording: { active: record.outputActive, startedAt: record.outputActive ? Date.now() - record.outputDuration : null },
         stats: { cpu: stats.cpuUsage, fps: stats.activeFps, dropped: droppedPercent(stream.outputSkippedFrames, stream.outputTotalFrames) },
       })
-    } catch {
-      // the connection handler deals with lost connections
+    } catch (e) {
+      if (e instanceof ObsTimeout) this.dropDeadLink(socket)
+      // a closed socket is handled by the ConnectionClosed listener
     }
   }
 
   private async run<T>(fn: (s: OBSWebSocket) => Promise<T>): Promise<T> {
-    if (!this.socket || this.state.status !== 'connected') throw new Error('Not connected to OBS.')
+    const socket = this.socket
+    if (!socket || this.state.status !== 'connected') throw new Error('Not connected to OBS.')
     try {
-      return await fn(this.socket)
+      return await this.timed(fn(socket))
     } catch (e) {
+      if (e instanceof ObsTimeout) {
+        this.dropDeadLink(socket)
+        throw new Error('OBS did not respond, so that may not have happened. Reconnecting…')
+      }
       throw new Error((e as Error).message || 'OBS refused that action.')
     }
   }

@@ -78,3 +78,15 @@ test('reconnects by itself when OBS restarts', async () => {
   await until(obs, (x) => x.status === 'connected', 8000)
   obs.disconnect()
 })
+
+test('notices when OBS stops answering on a half-dead Wi-Fi link, and recovers', async () => {
+  const obs = new ObsController({ retryBaseMs: 100, requestTimeoutMs: 400, pollMs: 200 })
+  await obs.connect({ host: 'localhost', port: PORT, password: 'secret' })
+  await until(obs, (x) => x.status === 'connected')
+  mock.freeze(true) // the socket stays open but nothing comes back, as when Wi-Fi silently drops
+  const lost = await until(obs, (x) => x.status === 'reconnecting', 4000)
+  expect(lost.error).toMatch(/Lost connection to OBS/)
+  mock.freeze(false)
+  await until(obs, (x) => x.status === 'connected', 8000)
+  obs.disconnect()
+})

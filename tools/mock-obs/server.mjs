@@ -16,6 +16,7 @@ const SUB = { Scenes: 1 << 2, Inputs: 1 << 3, Outputs: 1 << 6, InputVolumeMeters
 const sha256b64 = (s) => createHash('sha256').update(s).digest('base64')
 
 export function startMockObs({ port = 4455, password = '', meterIntervalMs = 100, quiet = false } = {}) {
+  let frozen = false
   const state = {
     scenes: ['Lyrics Fullscreen', 'Pulpit Close', 'Wide Shot', 'Countdown'],
     program: 'Countdown',
@@ -135,6 +136,7 @@ export function startMockObs({ port = 4455, password = '', meterIntervalMs = 100
     send(ws, OP.Hello, hello)
 
     ws.on('message', (raw) => {
+      if (frozen) return // a half-dead link: the socket is open but nothing gets through
       let msg
       try { msg = JSON.parse(String(raw)) } catch { return ws.close(4002, 'Message decode error') }
       const { op, d } = msg
@@ -171,6 +173,7 @@ export function startMockObs({ port = 4455, password = '', meterIntervalMs = 100
 
   // frames tick and audio meters, as OBS would report them
   const tick = setInterval(() => {
+    if (frozen) return
     if (state.stream.active) {
       state.total += 3
       if (Math.random() < 0.02) state.skipped += 1
@@ -187,6 +190,8 @@ export function startMockObs({ port = 4455, password = '', meterIntervalMs = 100
   return {
     port,
     state,
+    /** Stop answering and stop sending, without closing anything — what a silently dropped Wi-Fi looks like. */
+    freeze: (on) => { frozen = on },
     close: () => new Promise((resolve) => { clearInterval(tick); for (const c of clients) c.ws.terminate(); wss.close(() => resolve()) }),
   }
 }

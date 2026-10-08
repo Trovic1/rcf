@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { Circle, Mic, MicOff, Plug, Radio, Unplug, Video } from 'lucide-react'
+import { Circle, Mic, MicOff, Plug, Radio, Unplug, Video, WifiOff } from 'lucide-react'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Field from '../../ui/Field'
 import GetAppLink from '../../ui/GetAppLink'
@@ -76,7 +76,15 @@ export default function ObsPage() {
         <span className={`caps pb-1 text-[0.75rem] ${live ? 'text-ok' : s.status === 'reconnecting' ? 'text-carbon' : 'text-ink-2'}`}>{STATUS_LABEL[s.status]}</span>
       </div>
 
-      {(s.error || actionError) && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{actionError ?? s.error}</p>}
+      {s.status === 'reconnecting' ? (
+        <div role="alert" className="flex items-start gap-3 rounded-lg bg-void px-4 py-3 text-white">
+          <WifiOff aria-hidden="true" size={20} className="mt-0.5 shrink-0" />
+          <p className="text-[0.95rem] leading-snug">
+            <span className="block font-bold">Lost connection to OBS. Reconnecting…</span>
+            Controls are paused until it's back. Check the OBS laptop is on the same Wi-Fi.
+          </p>
+        </div>
+      ) : (s.error || actionError) && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{actionError ?? s.error}</p>}
 
       {s.status === 'idle' || s.status === 'error' ? (
         <Coupon as="section" aria-label="Connect to OBS">
