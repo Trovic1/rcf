@@ -50,6 +50,17 @@ Deno.serve(async (req) => {
   async function sendAnnouncement(id: string): Promise<number | null> {
     const { data: claimed } = await db.rpc('claim_announcement', { p_id: id })
     if (!claimed) return null
+    try {
+      return await pushAnnouncement(id)
+    } catch (e) {
+      // e.g. Google refused our key: hand it back to the next cron run instead of leaving it marked sent
+      console.error('announcement push failed', id, e)
+      await db.from('announcements').update({ sent_at: null }).eq('id', id)
+      return null
+    }
+  }
+
+  async function pushAnnouncement(id: string): Promise<number | null> {
     const { data: a } = await db.from('announcements').select('id, title, body, audience_units').eq('id', id).single()
     if (!a) return null
     const lagos = new Date(Date.now() + 3_600_000)

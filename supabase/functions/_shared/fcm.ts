@@ -22,6 +22,16 @@ async function signingKey(pem: string): Promise<CryptoKey> {
   return crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign'])
 }
 
+/**
+ * Only a token Google doesn't recognise means the phone is gone. INVALID_ARGUMENT is also what a
+ * malformed message gets, and deleting tokens for that would unlink every phone at once.
+ */
+export function classifyFcmFailure(status: number, text: string): 'invalid-token' | 'error' {
+  if (status === 404 || /UNREGISTERED|registration-token-not-registered/.test(text)) return 'invalid-token'
+  if (/INVALID_ARGUMENT/.test(text) && /registration token/i.test(text)) return 'invalid-token'
+  return 'error'
+}
+
 export function createFcmSender(serviceAccountBase64: string) {
   const sa = JSON.parse(atob(serviceAccountBase64)) as ServiceAccount
   let cached: { token: string; expires: number } | null = null
@@ -67,9 +77,9 @@ export function createFcmSender(serviceAccountBase64: string) {
     })
     if (res.ok) return 'ok'
     const text = await res.text()
-    if (res.status === 404 || /UNREGISTERED|registration-token-not-registered|INVALID_ARGUMENT/.test(text)) return 'invalid-token'
-    console.error('FCM send failed', res.status, text)
-    return 'error'
+    const result = classifyFcmFailure(res.status, text)
+    if (result === 'error') console.error('FCM send failed', res.status, text)
+    return result
   }
 
   return { send }
