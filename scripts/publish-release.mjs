@@ -2,9 +2,8 @@
 // uploads the APK as oc-hub.apk and writes latest.json, which installed apps read to offer the update.
 // usage: node scripts/publish-release.mjs <app-release.apk> <ci-run-number> ["what's new"]
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { existsSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 
 const PROD_REF = 'jmyhfaawqxeucbgdflnx'
 const [apk, run, notes] = process.argv.slice(2)
@@ -15,11 +14,17 @@ if (!apk || !existsSync(apk) || !Number.isInteger(versionCode) || versionCode < 
 
 const apkUrl = `https://${PROD_REF}.supabase.co/storage/v1/object/public/releases/oc-hub.apk`
 const latest = { versionCode, versionName: `1.0.${versionCode}`, url: `${apkUrl}?v=${versionCode}`, ...(notes ? { notes } : {}) }
-const latestFile = join(mkdtempSync(join(tmpdir(), 'oc-hub-')), 'latest.json')
+// beside the APK; paths stay relative because the storage CLI reads "C:\..." as a URL scheme
+const latestFile = join(dirname(apk), 'latest.json')
 writeFileSync(latestFile, JSON.stringify(latest, null, 2))
 
+function storage(args) {
+  return spawnSync('npx', ['supabase', 'storage', ...args, '--project-ref', PROD_REF, '--experimental'], { stdio: 'inherit', shell: true })
+}
+
 function upload(src, dst, contentType) {
-  const args = ['supabase', 'storage', 'cp', `"${src}"`, `ss:///releases/${dst}`, '--project-ref', PROD_REF,
+  storage(['rm', `ss:///releases/${dst}`, '--yes']) // the CLI won't overwrite; a missing file is fine
+  const args = ['supabase', 'storage', 'cp', `"${relative(process.cwd(), src)}"`, `ss:///releases/${dst}`, '--project-ref', PROD_REF,
     '--content-type', contentType, '--cache-control', '"max-age=60"', '--experimental']
   const res = spawnSync('npx', args, { stdio: 'inherit', shell: true })
   if (res.status !== 0) throw new Error(`upload of ${dst} failed`)
