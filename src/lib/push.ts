@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { PUSH_EVENT, type PushDetail } from './pushEvents'
 import { supabase } from './supabase'
 
 let registered = false
@@ -24,6 +25,11 @@ export async function registerPush(): Promise<void> {
     await supabase.rpc('claim_device_token', { p_token: value, p_platform: Capacitor.getPlatform() })
   })
   await PushNotifications.addListener('registrationError', (e) => console.error('Push registration failed', e))
+  // Android hands notifications to the app instead of the shade while it is open: show them in-app.
+  await PushNotifications.addListener('pushNotificationReceived', (n) => {
+    const detail: PushDetail = { title: n.title ?? 'RCF Media', body: n.body ?? '' }
+    window.dispatchEvent(new CustomEvent(PUSH_EVENT, { detail }))
+  })
   await PushNotifications.register()
 }
 

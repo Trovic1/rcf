@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router'
 import { CalendarDays, House, LogOut, ShieldCheck, Video, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { registerPush } from '../../lib/push'
+import PushBanner from '../../ui/PushBanner'
 import Wordmark from '../../ui/Wordmark'
 
 interface Tab { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -24,6 +25,7 @@ export default function AppShell() {
   const tabs = member?.role === 'admin' ? [...TABS, ADMIN_TAB] : TABS
   return (
     <div className="flex min-h-dvh flex-col bg-stock">
+      <PushBanner />
       <header className="sticky top-0 z-20 bg-navy pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between px-5">
           <Wordmark className="h-7 w-auto" />
