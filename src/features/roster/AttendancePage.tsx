@@ -66,7 +66,7 @@ export default function AttendancePage() {
       const marks = members
         .filter((m) => (status[m.id] ?? 'present') !== 'present')
         .map((m) => ({ member_id: m.id, status: status[m.id] as 'absent' | 'excused', note: notes[m.id] ?? null }))
-      await saveRegister(eventId, marks, member!.id)
+      await saveRegister(eventId, marks)
       setTaken(true)
     } catch (e) {
       setError((e as Error).message)

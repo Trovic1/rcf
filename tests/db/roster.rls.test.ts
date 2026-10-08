@@ -40,6 +40,15 @@ describe.skipIf(!dbTestsEnabled)('roster rules', () => {
     expect(e.error).toBeNull()
   })
 
+  it('re-makes the assignments of a week in one step', async () => {
+    const r = await executive.client.rpc('replace_assignments', {
+      p_week: futureWeek, p_rows: [{ member_id: organizer.id, unit: 'sound', northgate: false }],
+    })
+    expect(r.error).toBeNull()
+    const { data } = await admin.from('roster_assignments').select('member_id, unit, northgate').eq('week_start', futureWeek)
+    expect(data).toEqual([{ member_id: organizer.id, unit: 'sound', northgate: false }])
+  })
+
   it('hides a draft week from organizers', async () => {
     const weeks = await organizer.client.from('roster_weeks').select('*').eq('week_start', futureWeek)
     const assignments = await organizer.client.from('roster_assignments').select('*').eq('week_start', futureWeek)

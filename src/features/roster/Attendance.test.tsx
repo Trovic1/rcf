@@ -52,7 +52,7 @@ test('saving stores only the misses', async () => {
   expect(att.saveRegister).toHaveBeenCalledWith('e1', [
     { member_id: 'a', status: 'absent', note: null },
     { member_id: 'b', status: 'excused', note: 'Exam' },
-  ], 'ex')
+  ])
   expect(await screen.findByText('Taken')).toBeInTheDocument()
 })
 

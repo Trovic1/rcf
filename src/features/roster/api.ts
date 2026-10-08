@@ -64,9 +64,9 @@ export async function createDraftWeek(
 }
 
 /** Replaces every assignment in a week (used by Reshuffle). */
+/** Swaps a week's assignments for new ones in one transaction. */
 export async function replaceAssignments(weekStart: string, drafts: DraftAssignment[]): Promise<void> {
-  check(await supabase.from('roster_assignments').delete().eq('week_start', weekStart))
-  if (drafts.length) check(await supabase.from('roster_assignments').insert(drafts.map((d) => ({ ...d, week_start: weekStart }))))
+  check(await supabase.rpc('replace_assignments', { p_week: weekStart, p_rows: drafts }))
 }
 
 export async function updateAssignment(weekStart: string, memberId: string, patch: Partial<Pick<Assignment, 'unit' | 'northgate'>>): Promise<void> {

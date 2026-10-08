@@ -38,15 +38,9 @@ export async function fetchRegister(eventId: string): Promise<{ marks: Attendanc
   return { marks: check(marks) as AttendanceRow[], unavailable: check(unavailable) as Unavailability[] }
 }
 
-/** Replaces the register for an event (only absences and excused are stored) and marks it taken. */
-export async function saveRegister(eventId: string, marks: Array<Omit<AttendanceRow, 'event_id'>>, markedBy: string): Promise<void> {
-  check(await supabase.from('attendance').delete().eq('event_id', eventId))
-  if (marks.length) {
-    check(await supabase.from('attendance').insert(marks.map((m) => ({ ...m, event_id: eventId, marked_by: markedBy }))))
-  }
-  check(
-    await supabase.from('events').update({ attendance_taken_at: new Date().toISOString(), attendance_taken_by: markedBy }).eq('id', eventId),
-  )
+/** Replaces the register for an event (only absences and excused are stored) and marks it taken, in one transaction. */
+export async function saveRegister(eventId: string, marks: Array<Omit<AttendanceRow, 'event_id'>>): Promise<void> {
+  check(await supabase.rpc('save_register', { p_event: eventId, p_marks: marks }))
 }
 
 export async function fetchMyUnavailability(memberId: string, eventIds: string[]): Promise<Unavailability[]> {

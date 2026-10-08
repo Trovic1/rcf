@@ -54,6 +54,24 @@ describe.skipIf(!dbTestsEnabled)('attendance and unavailability rules', () => {
     expect(execView.data).toHaveLength(2)
   })
 
+  it('saves a whole register in one step, replacing the previous marks', async () => {
+    const save = await executive.client.rpc('save_register', {
+      p_event: pastEvent, p_marks: [{ member_id: other.id, status: 'absent', note: '' }],
+    })
+    expect(save.error).toBeNull()
+    const { data } = await admin.from('attendance').select('member_id, status').eq('event_id', pastEvent)
+    expect(data).toEqual([{ member_id: other.id, status: 'absent' }])
+    const { data: event } = await admin.from('events').select('attendance_taken_by').eq('id', pastEvent).single()
+    expect(event?.attendance_taken_by).toBe(executive.id)
+  })
+
+  it('refuses a register saved by a member, leaving the marks as they were', async () => {
+    const save = await organizer.client.rpc('save_register', { p_event: pastEvent, p_marks: [] })
+    expect(save.error).not.toBeNull()
+    const { data } = await admin.from('attendance').select('member_id').eq('event_id', pastEvent)
+    expect(data).toEqual([{ member_id: other.id }])
+  })
+
   it('lets a member say they are unavailable for an upcoming event, not a past one', async () => {
     const future = await organizer.client.from('unavailability').insert({ event_id: futureEvent, member_id: organizer.id, reason: 'Exam' })
     expect(future.error).toBeNull()

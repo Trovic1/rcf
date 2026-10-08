@@ -1,4 +1,5 @@
-import { admin, createAuthUser, createTestUser, dbTestsEnabled, deleteTestUsers, setMember, type TestUser } from './helpers'
+import { phoneToAuthEmail } from '../../src/lib/phone'
+import { admin, createAuthUser, createTestUser, dbTestsEnabled, deleteTestUsers, randomPhone, setMember, type TestUser } from './helpers'
 
 describe.skipIf(!dbTestsEnabled)('members table rules', () => {
   const users: TestUser[] = []
@@ -45,6 +46,18 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
     const withUnit = await createAuthUser({ level: 200, unit: 'stage' })
     expect(noUnit.error).not.toBeNull()
     expect(withUnit.error).not.toBeNull()
+  })
+
+  it('rejects a sign-up whose phone does not match its login', async () => {
+    // someone using the public key could otherwise sign up with any email and a real member's phone and name
+    const victim = randomPhone()
+    const { error } = await admin.auth.admin.createUser({
+      email: phoneToAuthEmail(randomPhone()), password: 'test-password-123', email_confirm: true,
+      user_metadata: { full_name: 'Impostor', phone: victim, unit: 'sound', level: 400 },
+    })
+    expect(error).not.toBeNull()
+    const { data } = await admin.from('members').select('id').eq('phone', victim)
+    expect(data).toEqual([])
   })
 
   it('lets a pending member read only their own row', async () => {

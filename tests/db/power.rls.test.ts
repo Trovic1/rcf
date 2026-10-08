@@ -92,6 +92,28 @@ describe.skipIf(!dbTestsEnabled)('power log rules', () => {
     expect(byAdmin.data?.litres).toBe(9)
   })
 
+  it('stops a logger rewriting who made an entry or when, to dodge the 24-hour lock', async () => {
+    const mine = await powerMember.client.from('fuel_purchases').insert(fuel(powerMember)).select().single()
+    const future = await powerMember.client.from('fuel_purchases').update({ created_at: '2099-01-01T00:00:00Z' }).eq('id', mine.data!.id).select()
+    expect(future.error).not.toBeNull()
+    const blame = await powerMember.client.from('fuel_purchases').update({ created_by: adminUser.id }).eq('id', mine.data!.id).select()
+    expect(blame.error).not.toBeNull()
+  })
+
+  it('lets another logger stop an open run, but not rewrite when or by whom it started', async () => {
+    await admin.from('generator_runs').update({ stopped_at: new Date().toISOString() }).is('stopped_at', null)
+    const open = await adminUser.client.from('generator_runs').insert(run(adminUser)).select().single()
+    const rewrite = await powerMember.client.from('generator_runs')
+      .update({ started_at: new Date(Date.now() - 48 * 3600_000).toISOString() }).eq('id', open.data!.id).select()
+    expect(rewrite.error).not.toBeNull()
+    const wrongStopper = await powerMember.client.from('generator_runs')
+      .update({ stopped_at: new Date().toISOString(), stopped_by: adminUser.id }).eq('id', open.data!.id).select()
+    expect(wrongStopper.error).not.toBeNull()
+    const stop = await powerMember.client.from('generator_runs')
+      .update({ stopped_at: new Date().toISOString(), stopped_by: powerMember.id }).eq('id', open.data!.id).select().single()
+    expect(stop.data?.stopped_by).toBe(powerMember.id)
+  })
+
   it('records maintenance for loggers only', async () => {
     const entry = { client_id: randomUUID(), done_at: new Date().toISOString(), kind: 'oil_change', cost_naira: 8000, created_by: powerMember.id }
     expect((await powerMember.client.from('maintenance').insert(entry)).error).toBeNull()
