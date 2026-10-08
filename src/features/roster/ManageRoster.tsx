@@ -14,6 +14,9 @@ import { addDays, lagosInstant, weekEvents } from './weeks'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 
+const DELETE_WARNING =
+  'This week is already published. Deleting it removes the roster for everyone, plus any attendance recorded and "can\'t make it" notes for its services. Delete anyway?'
+
 /** Executive tools for a week: create from a shuffle, edit units and Northgate, set the meeting time, publish. */
 export default function ManageRoster({ weekStart, data, members, onChange }: {
   weekStart: string
@@ -45,7 +48,10 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
   }
 
   async function reshuffle() {
-    if (!window.confirm('Reshuffle everyone in 100–300L? Your manual changes will be replaced.')) return
+    const warning = published
+      ? 'This week is already published. Everyone in 100–300L gets a new unit, so posts will change for people who have already seen theirs. Reshuffle anyway?'
+      : 'Reshuffle everyone in 100–300L? Your manual changes will be replaced.'
+    if (!window.confirm(warning)) return
     const previous = await fetchPreviousAssignments(weekStart)
     const keepNorthgate = new Set(data.assignments.filter((a) => a.northgate).map((a) => a.member_id))
     const drafts = shuffleWeek(members, previous).map((d) => ({ ...d, northgate: keepNorthgate.has(d.member_id) }))
@@ -161,7 +167,7 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
         </button>
         {published ? (
           <button className="btn btn-ghost btn-sm !text-void" disabled={busy}
-            onClick={() => window.confirm('Delete this week\'s roster? Everyone will lose it.') && void run(() => deleteWeek(weekStart))}>
+            onClick={() => window.confirm(DELETE_WARNING) && void run(() => deleteWeek(weekStart))}>
             <Trash2 aria-hidden="true" size={15} /> Delete week
           </button>
         ) : (

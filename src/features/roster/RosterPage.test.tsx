@@ -118,3 +118,19 @@ test('executives get a register link for each event', async () => {
   expect(within(mine).getAllByRole('link', { name: /Register/ })).toHaveLength(4)
   expect(screen.getByRole('link', { name: 'Attendance record' })).toBeInTheDocument()
 })
+
+test('deleting a published week warns that its attendance goes too', async () => {
+  vi.mocked(window.confirm).mockReturnValue(false)
+  setup('executive', published)
+  await userEvent.click(await screen.findByRole('button', { name: /Delete week/ }))
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/already published[\s\S]*attendance/i))
+  expect(api.deleteWeek).not.toHaveBeenCalled()
+})
+
+test('reshuffling a published week warns that everyone\'s posts change', async () => {
+  vi.mocked(window.confirm).mockReturnValue(false)
+  setup('executive', published)
+  await userEvent.click(await screen.findByRole('button', { name: /Reshuffle/ }))
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/already published[\s\S]*posts will change/i))
+  expect(api.replaceAssignments).not.toHaveBeenCalled()
+})
