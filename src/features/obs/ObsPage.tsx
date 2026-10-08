@@ -101,7 +101,7 @@ export default function ObsPage() {
             <Field label="Password" hint="From Tools → WebSocket Server Settings in OBS.">
               <input className="field-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
-            <button className="btn btn-primary w-full" disabled={!host.trim()}>Connect</button>
+            <button data-offline-ok className="btn btn-primary w-full" disabled={!host.trim()}>Connect</button>
           </form>
         </Coupon>
       ) : (

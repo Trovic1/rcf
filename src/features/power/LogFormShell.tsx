@@ -26,7 +26,7 @@ export default function LogFormShell({ title, icon: Icon, onSubmit, submitLabel,
           <Perforation />
           <div className="flex flex-col gap-3 px-5 py-4">
             {error && <p role="alert" className="text-sm font-medium text-void">{error}</p>}
-            <button className="btn btn-primary w-full" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>
+            <button data-offline-ok className="btn btn-primary w-full" disabled={busy}>{busy ? 'Saving…' : submitLabel}</button>
           </div>
         </form>
       </Coupon>

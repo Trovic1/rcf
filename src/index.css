@@ -202,6 +202,13 @@
     clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
   }
 
+  /* Offline: actions that need the internet grey out (Power logging and the OBS remote are marked data-offline-ok) */
+  .offline .btn:not([data-offline-ok]) {
+    opacity: 0.4;
+    filter: grayscale(1);
+    pointer-events: none;
+  }
+
   /* File pickers (receipt photo): the browser's button dressed as a small navy control */
   input[type='file']::file-selector-button {
     font: inherit;

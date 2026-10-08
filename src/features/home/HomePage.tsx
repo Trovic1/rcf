@@ -8,6 +8,7 @@ import UnitRibbon from '../../ui/UnitRibbon'
 import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
 import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
 import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
+import { useOnline } from '../../lib/useOnline'
 import { EVENT_LABELS } from '../roster/types'
 
 export default function HomePage() {
@@ -56,14 +57,18 @@ function postFor(duty: UpcomingDuty): string {
 }
 
 function NextDuty({ memberId }: { memberId: string }) {
-  const [duty, setDuty] = useState<UpcomingDuty | null | undefined>(undefined)
+  // undefined while loading, null when no roster is out, 'offline' when it couldn't be checked
+  const [result, setResult] = useState<UpcomingDuty | null | 'offline' | undefined>(undefined)
+  const online = useOnline()
 
   useEffect(() => {
     let live = true
-    fetchNextDuty(memberId).then((d) => live && setDuty(d)).catch(() => live && setDuty(null))
+    fetchNextDuty(memberId).then((d) => live && setResult(d)).catch(() => live && setResult('offline'))
     return () => { live = false }
-  }, [memberId])
+  }, [memberId, online])
 
+  const offline = result === 'offline'
+  const duty = offline ? null : result
   const when = duty ? relativeDay(duty.event.starts_at) : null
   return (
     <Coupon aria-label="Next duty" className="relative">
@@ -86,9 +91,12 @@ function NextDuty({ memberId }: { memberId: string }) {
         ) : (
           <>
             <p className="flex-1 text-[0.95rem] text-ink-2">
-              {duty === undefined ? 'Checking the roster…' : "Your duties will be issued here once the executives publish this week's roster."}
+              {offline
+                ? "You're offline. Your next duty will show here when you're back online."
+                : duty === undefined ? 'Checking the roster…' : "Your duties will be issued here once the executives publish this week's roster."}
             </p>
-            {duty === null && <Stamp label="Awaiting roster" className="absolute right-5 top-[4.25rem] text-[0.8rem]" />}
+            {offline && <Stamp label="Offline" className="absolute right-5 top-[4.25rem] text-[0.8rem]" />}
+            {result === null && <Stamp label="Awaiting roster" className="absolute right-5 top-[4.25rem] text-[0.8rem]" />}
           </>
         )}
       </div>

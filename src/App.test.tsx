@@ -60,3 +60,16 @@ test('admin sees the Admin tab', () => {
   renderWith({ member: member({ role: 'admin' }) })
   expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument()
 })
+
+test('losing the connection shows an offline banner, and it clears when back', async () => {
+  const { act } = await import('@testing-library/react')
+  renderWith({ member: member() })
+  const setOnline = (on: boolean) => act(() => {
+    Object.defineProperty(navigator, 'onLine', { value: on, configurable: true })
+    window.dispatchEvent(new Event(on ? 'online' : 'offline'))
+  })
+  setOnline(false)
+  expect(screen.getByRole('status', { name: 'Offline' })).toHaveTextContent(/You're offline/)
+  setOnline(true)
+  expect(screen.queryByRole('status', { name: 'Offline' })).not.toBeInTheDocument()
+})

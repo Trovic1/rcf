@@ -154,11 +154,11 @@ export default function PowerPage() {
             <Perforation />
             <div className="px-5 py-4">
               {p.openRun ? (
-                <button className="btn btn-navy w-full" disabled={p.busy} onClick={() => void onStop()}>
+                <button data-offline-ok className="btn btn-navy w-full" disabled={p.busy} onClick={() => void onStop()}>
                   <Square aria-hidden="true" size={16} strokeWidth={3} /> Stop generator
                 </button>
               ) : (
-                <button className="btn btn-primary w-full" disabled={p.busy || p.loading} onClick={() => void onStart()}>
+                <button data-offline-ok className="btn btn-primary w-full" disabled={p.busy || p.loading} onClick={() => void onStart()}>
                   <Play aria-hidden="true" size={16} strokeWidth={3} /> Start generator
                 </button>
               )}
@@ -184,8 +184,8 @@ export default function PowerPage() {
 
       {canLog && (
         <div className="grid grid-cols-2 gap-3">
-          <Link to="/power/fuel" className="btn btn-ghost btn-sm"><Fuel aria-hidden="true" size={16} /> Log fuel</Link>
-          <Link to="/power/maintenance" className="btn btn-ghost btn-sm"><Wrench aria-hidden="true" size={16} /> Maintenance</Link>
+          <Link data-offline-ok to="/power/fuel" className="btn btn-ghost btn-sm"><Fuel aria-hidden="true" size={16} /> Log fuel</Link>
+          <Link data-offline-ok to="/power/maintenance" className="btn btn-ghost btn-sm"><Wrench aria-hidden="true" size={16} /> Maintenance</Link>
         </div>
       )}
 

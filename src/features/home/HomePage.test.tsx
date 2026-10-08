@@ -54,3 +54,11 @@ test('with no published roster it waits', async () => {
   render(<HomePage />)
   expect(await screen.findByText('Awaiting roster')).toBeInTheDocument()
 })
+
+test('without a connection it says so, instead of claiming the roster is not out', async () => {
+  vi.mocked(fetchNextDuty).mockRejectedValue(new Error('TypeError: Failed to fetch'))
+  render(<HomePage />)
+  const duty = await screen.findByRole('article', { name: 'Next duty' })
+  expect(await within(duty).findByText(/You're offline/)).toBeInTheDocument()
+  expect(within(duty).queryByText('Awaiting roster')).not.toBeInTheDocument()
+})

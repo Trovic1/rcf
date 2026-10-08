@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { CalendarDays, House, LogOut, ShieldCheck, Video, Zap, type LucideIcon } from 'lucide-react'
+import { CalendarDays, House, LogOut, ShieldCheck, Video, WifiOff, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { registerPush } from '../../lib/push'
 import { syncPending } from '../power/sync'
 import PushBanner from '../../ui/PushBanner'
 import UpdateBanner from '../../ui/UpdateBanner'
+import { useOnline } from '../../lib/useOnline'
 import { isAdmin } from '../../lib/types'
 import Wordmark from '../../ui/Wordmark'
 
@@ -39,6 +40,7 @@ export default function AppShell() {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [memberId])
+  const online = useOnline()
   const tabs = isAdmin(member?.role) ? [...TABS, ADMIN_TAB] : TABS
   return (
     <div className="flex min-h-dvh flex-col bg-stock">
@@ -56,8 +58,16 @@ export default function AppShell() {
         </div>
       </header>
       <UpdateBanner />
+      {!online && (
+        <div role="status" aria-label="Offline" className="bg-ink-2 text-white">
+          <p className="mx-auto flex max-w-xl items-start gap-2.5 px-5 py-2.5 text-[0.88rem] leading-snug">
+            <WifiOff aria-hidden="true" size={17} className="mt-0.5 shrink-0" />
+            <span><span className="font-bold">You're offline.</span> Power logging and the OBS remote still work; everything else waits until you're back.</span>
+          </p>
+        </div>
+      )}
 
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5">
+      <main className={`mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5 ${online ? '' : 'offline'}`}>
         <Outlet />
       </main>
 

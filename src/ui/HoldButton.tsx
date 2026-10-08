@@ -46,6 +46,7 @@ export default function HoldButton({ label, onConfirm, disabled = false, tone = 
       type="button"
       aria-label={label}
       disabled={disabled}
+      data-offline-ok
       className={`btn relative w-full select-none overflow-hidden ${colours}`}
       onPointerDown={start}
       onPointerUp={cancel}
