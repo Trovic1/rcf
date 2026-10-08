@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { AuthProvider, useAuth } from './AuthProvider'
 
 const db = vi.hoisted(() => ({ result: { data: null as unknown, error: null as unknown } }))
@@ -26,24 +26,23 @@ function Probe() {
 
 beforeEach(() => localStorage.clear())
 
-async function mount() {
+function mount() {
   render(<AuthProvider><Probe /></AuthProvider>)
-  await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
 }
 
 test('opening the app without signal uses the member saved on this phone', async () => {
   db.result = { data: ada, error: null }
-  await mount()
-  expect(screen.getByText('Ada Obi')).toBeInTheDocument()
+  mount()
+  expect(await screen.findByText('Ada Obi')).toBeInTheDocument()
 
-  document.body.innerHTML = ''
+  cleanup()
   db.result = { data: null, error: { message: 'TypeError: Failed to fetch' } }
-  await mount()
-  expect(screen.getByText('Ada Obi')).toBeInTheDocument()
+  mount()
+  expect(await screen.findByText('Ada Obi')).toBeInTheDocument()
 })
 
 test('without a saved member, no signal still shows the connection error', async () => {
   db.result = { data: null, error: { message: 'TypeError: Failed to fetch' } }
-  await mount()
-  expect(screen.getByText('error')).toBeInTheDocument()
+  mount()
+  expect(await screen.findByText('error')).toBeInTheDocument()
 })
