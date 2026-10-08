@@ -12,12 +12,12 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | (planned in-session; see the spec and Stage 7 notes) | Done — full-app walkthrough passed on dev, tested on phone |
 | 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with hold-to-confirm, mute + meters, health strip | [plan](docs/superpowers/plans/2026-10-08-stage-5-obs.md) | Done against mock OBS — awaiting real OBS laptop |
 | 6 | Polish + launch | Renamed OC-HUB, app icon + splash, signed release APK with version numbers, in-app update banner + public APK download, web on Vercel, design finish review + DESIGN.md, whole-branch code review, merged to main | [plan](docs/superpowers/plans/2026-10-08-stage-6-launch.md) | Done — pilot pending ([pilot guide](docs/pilot.md)) |
-| 7 | Pilot feedback | Executives are admins, "can't make it" push to 500L, 12h generator alert, "service starts now" reminder, no duplicate announcements, published-week warnings, OBS drop banner, offline banner, APK download fix | [plan](docs/superpowers/plans/2026-10-08-stage-7-feedback.md) | In progress |
+| 7 | Pilot feedback | Executives are admins, "can't make it" push to 500L, 12h generator alert, "service starts now" reminder, no duplicate announcements, published-week warnings, OBS drop banner, offline banner, APK download fix | [plan](docs/superpowers/plans/2026-10-08-stage-7-feedback.md) | Done |
 
-## After the pilot (from the pre-launch review)
+## Decided after the pilot (8 Oct)
 
-- Decide on spec §7/§8 extras never built: push to executives when someone marks "can't make it", a duty summary for executives with reminders, an alert when the generator has run 12+ hours.
-- Small fixes: duplicate announcement on a retried "Send now"; warn before deleting/reshuffling a published week (attendance goes with it); warn when a reminder time is after the event; receipts bucket size/type limit; OBS request timeout for half-open Wi-Fi; Home "offline" message instead of "Awaiting roster"; publish-release should read versionCode from the APK; promote script should make an admin.
+- Done in Stage 7: executives are admins; "can't make it" → every 500L; 12h generator alert → everyone; "starts now" push at each service; no duplicate announcements within 10 min; published-week warnings; OBS drop banner; offline banner; APK download fix.
+- Not doing: executive duty summary (reminders already name your unit), receipt size limit, reading versionCode from the APK.
 
 ## Setup checklist (Aniekan)
 
@@ -39,7 +39,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 
 - Dev walkthrough: `node scripts/seed-dev.mjs` seeds 10 dev members (writes git-ignored `.env.devtest.local`), then launch `rcf-devtest` (vite --mode devtest, port 5174). Never seed production.
 
-- Reminders: `send-reminders` edge function (FCM HTTP v1) called every 15 min by pg_cron; secrets CRON_SECRET + FCM_SERVICE_ACCOUNT_B64 (Supabase), cron_secret + reminders_url (vault). Schedule script: `supabase/scripts/schedule-reminders.sql`.
+- Reminders: `send-reminders` edge function (FCM HTTP v1) called every 5 min by pg_cron (advance reminders, "starts now", 12h generator alert, scheduled announcements); secrets CRON_SECRET + FCM_SERVICE_ACCOUNT_B64 (Supabase), cron_secret + reminders_url (vault). Schedule script: `supabase/scripts/schedule-reminders.sql`.
 
 - Power logging (interim): admins + 400L Power unit. Stage 3 adds whoever is on Power duty that week.
 - Levels are locked after sign-up (DB-enforced). Units only exist for 400L; 100–300L rotate weekly; 500L not rostered.
