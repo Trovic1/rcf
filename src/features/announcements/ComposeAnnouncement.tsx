@@ -33,28 +33,37 @@ export default function ComposeAnnouncement() {
     if (title.trim().length < 2) next.title = 'Give it a short title.'
     if (body.trim().length < 1) next.body = 'Write the message.'
     if (audience === 'units' && units.length === 0) next.units = 'Pick at least one unit.'
-    const when = timing === 'now' ? new Date().toISOString() : fromLagosInput(sendAt)
-    if (timing === 'later' && Date.parse(when) <= Date.now()) next.sendAt = 'Pick a time in the future.'
+    const when = timing === 'later' ? fromLagosInput(sendAt) : null
+    if (when && Date.parse(when) <= Date.now()) next.sendAt = 'Pick a time in the future.'
     setErrors(next)
     if (Object.keys(next).length) return
 
     setBusy(true)
     setError(null)
+    let created
     try {
-      const created = await createAnnouncement(
-        { title: title.trim(), body: body.trim(), audience_units: audience === 'units' ? units : null, send_at: when },
+      created = await createAnnouncement(
+        { title: title.trim(), body: body.trim(), audience_units: audience === 'units' ? units : null, ...(when ? { send_at: when } : {}) },
         member!.id,
       )
-      if (timing === 'now') {
-        const reached = await sendNow(created.id)
-        navigate('/announcements', { state: { flash: `Sent to ${reached} ${reached === 1 ? 'phone' : 'phones'}.` } })
-      } else {
-        navigate('/announcements', { state: { flash: `Scheduled for ${ticketDate(new Date(when))} at ${lagosTime(when)}.` } })
-      }
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
+      return
     }
+    if (when) {
+      navigate('/announcements', { state: { flash: `Scheduled for ${ticketDate(new Date(when))} at ${lagosTime(when)}.` } })
+      return
+    }
+    // it is saved now: whatever happens with the push, don't leave the form up to be sent again
+    let flash: string
+    try {
+      const reached = await sendNow(created.id)
+      flash = `Sent to ${reached} ${reached === 1 ? 'phone' : 'phones'}.`
+    } catch (err) {
+      flash = (err as Error).message
+    }
+    navigate('/announcements', { state: { flash } })
   }
 
   const radio = 'size-5 accent-[var(--color-navy)]'

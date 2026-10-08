@@ -121,3 +121,30 @@ test('a title and message are required, and units must be picked', async () => {
   expect(screen.getByText('Pick at least one unit.')).toBeInTheDocument()
   expect(api.createAnnouncement).not.toHaveBeenCalled()
 })
+
+async function fillAndSend() {
+  renderCompose()
+  await userEvent.type(screen.getByLabelText('Title'), 'Bring extension cables')
+  await userEvent.type(screen.getByLabelText('Message'), 'Bring your cables on Sunday.')
+  await userEvent.click(screen.getByRole('button', { name: 'Send now' }))
+}
+
+test('"send now" leaves the time to the server, so a phone with the wrong clock cannot delay it', async () => {
+  vi.mocked(api.createAnnouncement).mockResolvedValue({ ...sent, id: 'new' })
+  vi.mocked(api.sendNow).mockResolvedValue(5)
+  await fillAndSend()
+  expect(vi.mocked(api.createAnnouncement).mock.calls[0][0]).not.toHaveProperty('send_at')
+})
+
+test('once saved, a failed push does not invite a second tap: it says it will go out shortly', async () => {
+  vi.mocked(api.createAnnouncement).mockResolvedValue({ ...sent, id: 'new' })
+  vi.mocked(api.sendNow).mockRejectedValue(new Error('Saved, but could not reach the notification service. It will go out within 15 minutes.'))
+  await fillAndSend()
+  expect(await screen.findByText(/List: Saved, but could not reach/)).toBeInTheDocument()
+})
+
+test('the same announcement twice is refused with a clear message', async () => {
+  vi.mocked(api.createAnnouncement).mockRejectedValue(new Error('This announcement was already sent a few minutes ago'))
+  await fillAndSend()
+  expect(await screen.findByRole('alert')).toHaveTextContent('already sent a few minutes ago')
+})

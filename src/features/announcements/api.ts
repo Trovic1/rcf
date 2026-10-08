@@ -37,7 +37,8 @@ export interface NewAnnouncement {
   title: string
   body: string
   audience_units: Unit[] | null
-  send_at: string
+  /** Left out for "send now", so the server's clock is used. */
+  send_at?: string
 }
 
 export async function createAnnouncement(input: NewAnnouncement, memberId: string): Promise<Announcement> {
