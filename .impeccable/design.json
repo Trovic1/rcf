@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-08T00:00:00Z",
+  "title": "Design System: OC-HUB",
+  "extensions": {
+    "colorMeta": {
+      "navy": { "role": "primary", "displayName": "RCF Navy", "canonical": "#171032", "tonalRamp": ["#0b0719", "#171032", "#221a4a", "#2e2560", "#4a4185", "#7a72b0", "#b9b3dc", "#f4f2ff"] },
+      "yellow": { "role": "primary", "displayName": "Organizing Unit Yellow", "canonical": "#fbdb01", "tonalRamp": ["#4a4100", "#7a6a00", "#b09a00", "#e3c500", "#fbdb01", "#fde65a", "#fef0a3", "#fffae0"] },
+      "carbon": { "role": "secondary", "displayName": "Carbon Violet", "canonical": "#4b2e83", "tonalRamp": ["#1c1033", "#2f1c55", "#4b2e83", "#654aa0", "#8670bb", "#ab9cd4", "#d2c9ea", "#ece7f6"] },
+      "void": { "role": "tertiary", "displayName": "Void Red", "canonical": "#d7263d", "tonalRamp": ["#4a0b14", "#7d1323", "#b01d31", "#d7263d", "#e3596a", "#ed8c98", "#f6c1c7", "#fdecee"] },
+      "ok": { "role": "tertiary", "displayName": "Ledger Green", "canonical": "#1f8a5b", "tonalRamp": ["#0a2e1f", "#124d33", "#1a6e48", "#1f8a5b", "#4aa57c", "#7fc2a3", "#b8decb", "#e7f5ee"] },
+      "coupon": { "role": "neutral", "displayName": "Coupon White", "canonical": "#ffffff" },
+      "stock": { "role": "neutral", "displayName": "Cool Stock", "canonical": "#eef0f5" },
+      "rule": { "role": "neutral", "displayName": "Ruling Grey", "canonical": "#d5d8e3" },
+      "ink-2": { "role": "neutral", "displayName": "Ink Secondary", "canonical": "#4a4766" },
+      "on-navy-2": { "role": "neutral", "displayName": "On-Navy Muted", "canonical": "#b9b3dc" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Brand voice only: the OC-HUB. mark and the wordmark." },
+      "headline": { "displayName": "Headline", "purpose": "One page h1 per screen." },
+      "title": { "displayName": "Title", "purpose": "Section h2s, coupon titles, member names." },
+      "body": { "displayName": "Body", "purpose": "Copy and coupon values." },
+      "label": { "displayName": "Label", "purpose": "Condensed caps: tabs, coupon heads, field labels, tab-caps. Floor 0.75rem." },
+      "carbon": { "displayName": "Carbon", "purpose": "Every data figure: dates, times, hours, naira, counts." }
+    },
+    "shadows": [
+      { "name": "coupon-lift", "value": "0 1px 0 rgb(23 16 50 / 0.06), 0 8px 24px -12px rgb(23 16 50 / 0.28)", "purpose": "Every coupon; the only shadow in the system." },
+      { "name": "focus-ring", "value": "outline: 3px solid #fbdb01; outline-offset: 2px; box-shadow: 0 0 0 5px #171032", "purpose": "Every focusable element, legible on white and navy." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Button press (120ms) and stamp press-in (420ms)." },
+      { "name": "hold-confirm", "value": "1200ms linear scaleX fill", "purpose": "HoldButton sweep for stream/record start and stop." }
+    ],
+    "breakpoints": [
+      { "name": "column", "value": "36rem (max-w-xl app column; 28rem on auth)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one yellow action per screen; chamfered corners.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save entry</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3.25rem; padding: 0 1.25rem; border: 0; font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 75%; font-weight: 750; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.95rem; white-space: nowrap; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); transition: transform 120ms cubic-bezier(0.16,1,0.3,1), background-color 120ms linear; cursor: pointer; } .ds-btn:active { transform: translateY(1px) scale(0.99); } .ds-btn:focus-visible { outline: 3px solid #fbdb01; outline-offset: 2px; box-shadow: 0 0 0 5px #171032; } .ds-btn-primary { background: #fbdb01; color: #171032; } .ds-btn-primary:hover { background: #e3c500; }"
+    },
+    {
+      "name": "Navy Button",
+      "kind": "button",
+      "refersTo": "button-navy",
+      "description": "Strong secondary action.",
+      "html": "<button class=\"ds-btn-navy\">Publish roster</button>",
+      "css": ".ds-btn-navy { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: 0 1.25rem; border: 0; background: #171032; color: #f4f2ff; font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 75%; font-weight: 750; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.95rem; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); cursor: pointer; } .ds-btn-navy:active { transform: translateY(1px) scale(0.99); } .ds-btn-navy:focus-visible { outline: 3px solid #fbdb01; outline-offset: 2px; box-shadow: 0 0 0 5px #171032; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Outline in currentColor; two gradient strokes redraw the edge across the clipped corners.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost { --chamfer: 10px; display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: 0 1.25rem; border: 0; color: #171032; font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 75%; font-weight: 750; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.95rem; box-shadow: inset 0 0 0 2px currentColor; background: linear-gradient(to bottom right, transparent calc(50% - 1.5px), currentColor calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)) top left / var(--chamfer) var(--chamfer) no-repeat, linear-gradient(to bottom right, transparent calc(50% - 1.5px), currentColor calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)) bottom right / var(--chamfer) var(--chamfer) no-repeat; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); cursor: pointer; } .ds-btn-ghost:active { transform: translateY(1px) scale(0.99); } .ds-btn-ghost:focus-visible { outline: 3px solid #fbdb01; outline-offset: 2px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field-input",
+      "description": "Caps label over a ruled white box; carbon focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Litres bought</span><input class=\"ds-field-input\" value=\"20\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 0.375rem; font-family: 'Archivo Variable', system-ui, sans-serif; } .ds-field-label { font-stretch: 75%; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: #4a4766; } .ds-field-input { min-height: 3.25rem; padding: 0 0.95rem; background: #fff; color: #171032; border: 2px solid #d5d8e3; border-radius: 6px; font-size: 1.05rem; font-weight: 500; outline: none; transition: border-color 120ms linear; } .ds-field-input:hover { border-color: #b9b3dc; } .ds-field-input:focus { border-color: #4b2e83; box-shadow: 0 0 0 3px #ece7f6; }"
+    },
+    {
+      "name": "Duty Coupon",
+      "kind": "card",
+      "refersTo": "coupon",
+      "description": "Navy head, caps fields, perforation with notches, stamp stub.",
+      "html": "<article class=\"ds-coupon\"><div class=\"ds-coupon-head\"><span>Next duty</span><span class=\"ds-carbon ds-y\">12 OCT</span></div><div class=\"ds-coupon-body\"><div><span class=\"ds-cf-label\">Date</span><span class=\"ds-carbon\">SUN 12 OCT</span></div><div><span class=\"ds-cf-label\">Time</span><span class=\"ds-carbon\">07:30</span></div><div><span class=\"ds-cf-label\">Post</span><span class=\"ds-cf-val\">Sound</span></div></div><div class=\"ds-perf\"></div><div class=\"ds-coupon-stub\"><span>Starts today at 07:30.</span><span class=\"ds-stamp\">Today</span></div></article>",
+      "css": ".ds-coupon { position: relative; max-width: 22rem; background: #fff; border-radius: 14px; box-shadow: 0 1px 0 rgb(23 16 50 / 0.06), 0 8px 24px -12px rgb(23 16 50 / 0.28); font-family: 'Archivo Variable', system-ui, sans-serif; color: #171032; } .ds-coupon-head { display: flex; justify-content: space-between; align-items: center; background: #171032; color: #b9b3dc; border-radius: 14px 14px 0 0; padding: 10px 16px; font-stretch: 75%; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; } .ds-y { color: #fbdb01; } .ds-carbon { font-family: 'Martian Mono Variable', ui-monospace, monospace; font-variant-numeric: tabular-nums slashed-zero; color: #4b2e83; font-size: 0.92rem; letter-spacing: -0.01em; } .ds-coupon-head .ds-carbon { font-size: 0.78rem; color: #fbdb01; } .ds-coupon-body { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr); gap: 12px; padding: 16px 20px 20px; } .ds-coupon-body > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .ds-cf-label { font-stretch: 75%; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: #4a4766; } .ds-cf-val { font-weight: 600; overflow-wrap: anywhere; } .ds-perf { position: relative; height: 0; border-top: 2px dashed #d5d8e3; margin: 0 14px; } .ds-perf::before, .ds-perf::after { content: ''; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 999px; background: #eef0f5; } .ds-perf::before { left: -26px; } .ds-perf::after { right: -26px; } .ds-coupon-stub { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; font-size: 0.95rem; color: #4a4766; } .ds-stamp { display: inline-block; padding: 0.3rem 0.7rem 0.25rem; border: 3px solid currentColor; border-radius: 6px; color: #1f8a5b; font-stretch: 75%; font-weight: 850; text-transform: uppercase; letter-spacing: 0.12em; line-height: 1; font-size: 0.8rem; rotate: -8deg; mix-blend-mode: multiply; opacity: 0.88; }"
+    },
+    {
+      "name": "Stamp",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "Inked rubber stamp for state; press-in once on fresh change.",
+      "html": "<span class=\"ds-stamp-x ds-void\">Void</span> <span class=\"ds-stamp-x ds-ok\">Approved</span> <span class=\"ds-stamp-x ds-carbon-t\">Awaiting</span>",
+      "css": ".ds-stamp-x { display: inline-block; margin: 8px; padding: 0.3rem 0.7rem 0.25rem; border: 3px solid currentColor; border-radius: 6px; font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 75%; font-weight: 850; text-transform: uppercase; letter-spacing: 0.12em; line-height: 1; font-size: 0.95rem; rotate: -8deg; mix-blend-mode: multiply; opacity: 0.88; animation: ds-press 420ms cubic-bezier(0.16,1,0.3,1) both; } .ds-void { color: #d7263d; } .ds-ok { color: #1f8a5b; } .ds-carbon-t { color: #4b2e83; } @keyframes ds-press { 0% { opacity: 0; transform: scale(1.9); } 60% { opacity: 0.95; transform: scale(0.96); } 100% { opacity: 0.88; transform: scale(1); } } @media (prefers-reduced-motion: reduce) { .ds-stamp-x { animation: none; } }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-bar",
+      "description": "Fixed navy bar; active tab yellow with a 3px top bar.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-on\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg><span>Home</span></a><a class=\"ds-tab\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M13 2L3 14h9l-1 8 10-12h-9z\"/></svg><span>Power</span></a><a class=\"ds-tab\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/></svg><span>Roster</span></a></nav>",
+      "css": ".ds-tabs { display: flex; background: #171032; max-width: 22rem; } .ds-tab { position: relative; flex: 1; height: 4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #b9b3dc; text-decoration: none; font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 75%; font-weight: 750; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; } .ds-tab:hover { color: #f4f2ff; } .ds-tab:focus-visible { outline: 3px solid #fbdb01; outline-offset: -3px; } .ds-on, .ds-on:hover { color: #fbdb01; } .ds-on::before { content: ''; position: absolute; left: 20px; right: 20px; top: 0; height: 3px; background: #fbdb01; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Duty Wallet",
+    "overview": "Every duty, log entry, announcement and approval is a perforated coupon: white stock on a cool grey ground, with a navy head carrying its condensed-caps field labels, a dashed perforation with half-circle notches, and an inked rubber stamp when its state changes. Nothing gets silently deleted. It gets stamped Void, Stopped or Approved. The look comes from a jet-age airline ticket wallet, redone in RCF FUTA navy and Organizing Unit yellow.\n\nScreens are dense and built for the phone first: one column, at most 36rem wide (`max-w-xl`), inside a navy shell (header strip above, fixed tab bar below). Controls stay standard (buttons, inputs, selects, tabs). The world supplies type, palette, density and the stamp, never a costume. Everything is solid colour and transform/opacity motion, with no blur and no glass, because the target is low-end Android under indoor evening light.",
+    "keyCharacteristics": [
+      "Navy shell, cool stock ground, white coupons.",
+      "Condensed heavy caps for labels, extended black italic for the brand, monospace carbon-violet for every data figure.",
+      "Chamfered (clipped-corner) buttons; rounded coupons; tab-cap labels with slanted sides.",
+      "State shown by rubber stamps that land on the coupon.",
+      "One yellow action per screen."
+    ],
+    "rules": [
+      { "name": "The One Yellow Rule", "body": "On white stock, yellow means only \"act here\" (the primary button) or \"this is yours / new / active\". Never use it as decoration or a status colour. On navy, yellow is the shell's single highlight: the active tab, or one figure or link in a coupon head's right slot.", "section": "colors" },
+      { "name": "The Carbon Figure Rule", "body": "If a value is a number, date or time, set it in carbon (mono, tabular, slashed zero, violet). Words stay in Archivo ink.", "section": "colors" },
+      { "name": "The Red Means Failure Rule", "body": "Use void red only for missed, void, live-danger, destructive and error states.", "section": "colors" },
+      { "name": "The 0.75 Floor Rule", "body": "Never set caps text (labels, tab-caps, stamps, uppercase mono strings) below 0.75rem.", "section": "typography" },
+      { "name": "The No Display Creep Rule", "body": "Keep the extended black italic for the brand. Page titles use 90% width at 800, not display.", "section": "typography" },
+      { "name": "The 44 Rule", "body": "Every touch target is at least 44px: `min-h-11` / `size-11` / `h-11`, small buttons at 2.75rem, normal buttons and fields at 3.25rem, tabs at 4rem. A link in a coupon head gets `min-h-11` with a negative margin, so the head doesn't grow.", "section": "layout" },
+      { "name": "The Wrap Not Clip Rule", "body": "Coupon values wrap (`break-words`). Truncation is opt-in per field (`truncate`), only for values where a cut is harmless.", "section": "layout" },
+      { "name": "The Paper Only Rule", "body": "Only coupons cast shadows. No glows, no blur, no stacked elevations.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do issue new content as a coupon: navy head, caps fields, perforation, stamp stub.",
+      "Do set every number, date and time in carbon.",
+      "Do keep every touch target at least 44px (`min-h-11`, `size-11`, `.btn-sm` 2.75rem).",
+      "Do let coupon values wrap. Opt into `truncate` deliberately.",
+      "Do show state with a Stamp (awaiting, stopped, live, approved, void), and press it only for the change that just happened.",
+      "Do use HoldButton (1.2s) for anything that starts or stops a stream or recording.",
+      "Do use PeriodSwitcher for every week/month step.",
+      "Do keep motion to transform and opacity, and honour reduced motion."
+    ],
+    "donts": [
+      "Don't use yellow on white stock for anything but the primary action or a yours/new/active mark. Don't put two yellow buttons on one screen.",
+      "Don't set caps text below 0.75rem.",
+      "Don't delete or hide a cancelled item. Stamp it Void.",
+      "Don't use void red for anything but failure, missed, destructive or live-danger.",
+      "Don't add blur, glass, gradients-as-decoration or shadows on anything that isn't a coupon.",
+      "Don't use the extended black italic display for page titles or anything but the brand mark.",
+      "Don't use unit colours outside UnitRibbon."
+    ]
+  }
+}
