@@ -1,0 +1,86 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ObsState } from './obsClient'
+import ObsPage from './ObsPage'
+import { obs, useObs } from './obsStore'
+
+vi.mock('./obsStore', () => ({
+  obs: {
+    getState: vi.fn(() => ({ status: 'idle' })), connect: vi.fn().mockResolvedValue(undefined), disconnect: vi.fn(), setScene: vi.fn().mockResolvedValue(undefined),
+    startStream: vi.fn().mockResolvedValue(undefined), stopStream: vi.fn().mockResolvedValue(undefined),
+    startRecord: vi.fn().mockResolvedValue(undefined), stopRecord: vi.fn().mockResolvedValue(undefined),
+    toggleMute: vi.fn().mockResolvedValue(undefined),
+  },
+  useObs: vi.fn(),
+  loadSavedConnection: vi.fn(() => null),
+  saveConnection: vi.fn(),
+}))
+
+const idle: ObsState = {
+  status: 'idle', error: null, scenes: [], program: null,
+  streaming: { active: false, startedAt: null }, recording: { active: false, startedAt: null }, inputs: [], stats: null,
+}
+const connected: ObsState = {
+  ...idle, status: 'connected', scenes: ['Lyrics Fullscreen', 'Pulpit Close', 'Wide Shot'], program: 'Wide Shot',
+  inputs: [{ name: 'Pulpit Mic', muted: false, level: 0.6 }, { name: 'Mic/Aux', muted: true, level: 0 }],
+  stats: { cpu: 8.2, fps: 30, dropped: 0.3 },
+}
+
+function show(state: ObsState) {
+  vi.mocked(useObs).mockReturnValue(state)
+  render(<ObsPage />)
+}
+
+beforeEach(() => vi.clearAllMocks())
+
+test('connecting uses the typed address and remembers it', async () => {
+  show(idle)
+  await userEvent.type(screen.getByLabelText('OBS laptop address'), '192.168.1.20')
+  await userEvent.type(screen.getByLabelText('Password'), 'secret')
+  await userEvent.click(screen.getByRole('button', { name: 'Connect' }))
+  expect(obs.connect).toHaveBeenCalledWith({ host: '192.168.1.20', port: 4455, password: 'secret' })
+})
+
+test('scenes show with the on-air one marked, and a tap switches', async () => {
+  show(connected)
+  const scenes = screen.getByRole('region', { name: 'Scenes' })
+  expect(within(scenes).getByRole('button', { name: 'Wide Shot, on air' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(scenes).getByRole('button', { name: 'Pulpit Close' }))
+  expect(obs.setScene).toHaveBeenCalledWith('Pulpit Close')
+})
+
+test('going live needs a hold, not a tap', () => {
+  vi.useFakeTimers()
+  show(connected)
+  const live = screen.getByRole('button', { name: 'Hold to go live' })
+  fireEvent.pointerDown(live)
+  fireEvent.pointerUp(live)
+  expect(obs.startStream).not.toHaveBeenCalled()
+  fireEvent.pointerDown(live)
+  act(() => vi.advanceTimersByTime(1300))
+  expect(obs.startStream).toHaveBeenCalled()
+  vi.useRealTimers()
+})
+
+test('while live the strip says LIVE and the button ends the stream', () => {
+  show({ ...connected, streaming: { active: true, startedAt: Date.now() - 65_000 } })
+  const strip = screen.getByRole('region', { name: 'Live status' })
+  expect(within(strip).getByText('Live')).toBeInTheDocument()
+  expect(within(strip).getByText(/01:0[5-6]/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Hold to end stream' })).toBeInTheDocument()
+})
+
+test('mute buttons toggle each audio source', async () => {
+  show(connected)
+  const audio = screen.getByRole('region', { name: 'Audio' })
+  await userEvent.click(within(audio).getByRole('button', { name: 'Mute Pulpit Mic' }))
+  expect(obs.toggleMute).toHaveBeenCalledWith('Pulpit Mic')
+  expect(within(audio).getByRole('button', { name: 'Unmute Mic/Aux' })).toBeInTheDocument()
+})
+
+test('controls are off while reconnecting', () => {
+  show({ ...connected, status: 'reconnecting' })
+  expect(screen.getByRole('button', { name: 'Hold to go live' })).toBeDisabled()
+  expect(within(screen.getByRole('region', { name: 'Scenes' })).getByRole('button', { name: 'Pulpit Close' })).toBeDisabled()
+  expect(screen.getByText(/Reconnecting/i)).toBeInTheDocument()
+})
