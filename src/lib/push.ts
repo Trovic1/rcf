@@ -2,12 +2,22 @@ import { Capacitor } from '@capacitor/core'
 import { PUSH_EVENT, type PushDetail } from './pushEvents'
 import { supabase } from './supabase'
 
-let registered = false
+let setUp = false
+let token: string | null = null
+
+function claim(value: string) {
+  return supabase.rpc('claim_device_token', { p_token: value, p_platform: Capacitor.getPlatform() })
+}
 
 /** On the Android app: ask for notification permission and link this phone to the signed-in member. */
 export async function registerPush(): Promise<void> {
-  if (registered || !Capacitor.isNativePlatform()) return
-  registered = true
+  if (!Capacitor.isNativePlatform()) return
+  if (setUp) {
+    // a different member signed in on this phone: link it to them
+    if (token) await claim(token)
+    return
+  }
+  setUp = true
   const { PushNotifications } = await import('@capacitor/push-notifications')
 
   let perm = await PushNotifications.checkPermissions()
@@ -22,7 +32,8 @@ export async function registerPush(): Promise<void> {
     visibility: 1,
   })
   await PushNotifications.addListener('registration', async ({ value }) => {
-    await supabase.rpc('claim_device_token', { p_token: value, p_platform: Capacitor.getPlatform() })
+    token = value
+    await claim(value)
   })
   await PushNotifications.addListener('registrationError', (e) => console.error('Push registration failed', e))
   // Android hands notifications to the app instead of the shade while it is open: show them in-app.
@@ -31,6 +42,11 @@ export async function registerPush(): Promise<void> {
     window.dispatchEvent(new CustomEvent(PUSH_EVENT, { detail }))
   })
   await PushNotifications.register()
+}
+
+/** Before signing out: stop this phone receiving the member's reminders and announcements. */
+export async function forgetPushToken(): Promise<void> {
+  if (token) await supabase.from('device_tokens').delete().eq('token', token)
 }
 
 /** Sends a test notification to the signed-in member's phones. */

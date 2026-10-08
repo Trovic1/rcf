@@ -47,9 +47,12 @@ export interface FlushResult {
 /** Replays queued ops in order. Stops at the first network failure; drops and reports rejected ops. */
 export async function flushQueue(execute: (op: QueuedOp) => Promise<void>, storage: Storage = localStorage): Promise<FlushResult> {
   const result: FlushResult = { sent: 0, rejected: [] }
-  let queue = loadQueue(storage)
-  while (queue.length > 0) {
-    const [op, ...rest] = queue
+  const attempted = new Set<string>()
+  for (;;) {
+    // re-read each time: entries can be queued while a flush is running
+    const op = loadQueue(storage).find((o) => !attempted.has(o.id))
+    if (!op) break
+    attempted.add(op.id)
     try {
       await execute(op)
       result.sent += 1
@@ -59,8 +62,7 @@ export async function flushQueue(execute: (op: QueuedOp) => Promise<void>, stora
       if (kind === 'duplicate') result.sent += 1
       else result.rejected.push({ op, message: (e as Error).message })
     }
-    queue = rest
-    save(queue, storage)
+    save(loadQueue(storage).filter((o) => o.id !== op.id), storage)
   }
   return result
 }

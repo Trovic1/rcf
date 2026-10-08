@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { forgetPushToken } from '../push'
 import { supabase } from '../supabase'
 import type { Member } from '../types'
 
@@ -53,6 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadMember, session])
 
   const signOut = useCallback(async () => {
+    // while still signed in, so row security lets the phone's token be removed
+    await forgetPushToken().catch(() => {})
     await supabase.auth.signOut()
   }, [])
 

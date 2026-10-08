@@ -24,3 +24,14 @@ test('a permission failure says who can log', () => {
 test('other errors pass their message through', () => {
   expect(classifyPowerError({ code: '23514', message: 'check failed' }).message).toBe('check failed')
 })
+
+test('server hiccups and expired sessions are retried later, not thrown away', () => {
+  expect(classifyPowerError({ code: 'PGRST301', message: 'JWT expired' }).kind).toBe('network')
+  expect(classifyPowerError({ message: '<html>502 Bad Gateway</html>' }).kind).toBe('network')
+  expect(classifyPowerError({ code: '57014', message: 'canceling statement due to statement timeout' }).kind).toBe('network')
+})
+
+test('a rule the database refuses is reported with its message', () => {
+  expect(classifyPowerError({ code: 'P0001', message: 'You can only stop someone else\'s run' })).toMatchObject({ kind: 'rejected', message: 'You can only stop someone else\'s run' })
+  expect(classifyPowerError({ code: '23514', message: 'violates check constraint' }).kind).toBe('rejected')
+})

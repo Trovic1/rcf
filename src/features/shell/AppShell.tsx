@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router'
 import { CalendarDays, House, LogOut, ShieldCheck, Video, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { registerPush } from '../../lib/push'
+import { syncPending } from '../power/sync'
 import PushBanner from '../../ui/PushBanner'
 import UpdateBanner from '../../ui/UpdateBanner'
 import Wordmark from '../../ui/Wordmark'
@@ -23,6 +24,20 @@ export default function AppShell() {
     // the shell only renders for approved members, so this phone can be linked to them
     void registerPush()
   }, [])
+  const memberId = member?.id
+  useEffect(() => {
+    // power entries logged offline go out as soon as the app is open and online, whichever tab is showing
+    if (!memberId) return
+    const sync = () => void syncPending(memberId)
+    const onVisible = () => document.visibilityState === 'visible' && sync()
+    sync()
+    window.addEventListener('online', sync)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('online', sync)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [memberId])
   const tabs = member?.role === 'admin' ? [...TABS, ADMIN_TAB] : TABS
   return (
     <div className="flex min-h-dvh flex-col bg-stock">

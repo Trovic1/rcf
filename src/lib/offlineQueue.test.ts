@@ -75,3 +75,16 @@ test('a corrupted store reads as empty', () => {
   s.setItem('rcf.offlineQueue.v1', '{not json')
   expect(loadQueue(s)).toEqual([])
 })
+
+test('an entry queued while a flush is running is not lost', async () => {
+  const storage = memoryStorage()
+  enqueue(op('a'), storage)
+  const sent: string[] = []
+  await flushQueue(async (o) => {
+    // the member taps Stop on a weak signal mid-flush, and it falls back to the queue
+    if (o.id === 'a') enqueue(op('late', 'stop_run'), storage)
+    sent.push(o.id)
+  }, storage)
+  // either sent in this flush or still waiting — never silently dropped
+  expect([...sent, ...loadQueue(storage).map((o) => o.id)]).toContain('late')
+})
