@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import SignInPage from './SignInPage'
 import { signIn } from './api'
+import { APK_URL } from '../../lib/appUpdate'
 
 vi.mock('./api', () => ({ signIn: vi.fn() }))
 
@@ -26,4 +27,9 @@ test('shows the error message when sign-in fails', async () => {
   await userEvent.type(screen.getByLabelText('Password'), 'nope')
   await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Wrong phone number or password.')
+})
+
+test('on the website, Android users can download the app', () => {
+  renderPage()
+  expect(screen.getByRole('link', { name: 'Get the Android app' })).toHaveAttribute('href', APK_URL)
 })

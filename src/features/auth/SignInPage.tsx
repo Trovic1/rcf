@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import GetAppLink from '../../ui/GetAppLink'
 import { ArrowRight } from 'lucide-react'
 import Field from '../../ui/Field'
 import { signIn } from './api'
@@ -33,6 +34,7 @@ export default function SignInPage() {
         <>
           New to the media team?{' '}
           <Link className="font-semibold text-carbon underline" to="/sign-up">Create your profile</Link>
+          <GetAppLink className="mx-auto mt-3 block w-fit" />
         </>
       }
     >

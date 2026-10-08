@@ -1,0 +1,46 @@
+import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { Download } from 'lucide-react'
+import { BUILD_NUMBER, fetchLatestRelease, isNewer, type Release } from '../lib/appUpdate'
+
+const RECHECK_MS = 30 * 60_000
+
+/** In the Android app: offers the newer APK when one has been published. Checks on open and on return to the app. */
+export default function UpdateBanner() {
+  const [release, setRelease] = useState<Release | null>(null)
+  const [later, setLater] = useState(false)
+  const lastCheck = useRef(0)
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    let alive = true
+    const check = () => {
+      if (Date.now() - lastCheck.current < RECHECK_MS) return
+      lastCheck.current = Date.now()
+      void fetchLatestRelease().then((r) => alive && setRelease(r))
+    }
+    const onVisible = () => document.visibilityState === 'visible' && check()
+    check()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      alive = false
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
+
+  if (later || !release || !isNewer(release, BUILD_NUMBER)) return null
+  return (
+    <div role="status" className="bg-yellow text-navy">
+      <div className="mx-auto flex max-w-xl items-center gap-3 px-5 py-2.5">
+        <p className="min-w-0 flex-1 text-[0.9rem] font-semibold leading-snug">
+          New version of OC-HUB
+          {release.notes && <span className="block truncate text-[0.8rem] font-normal">{release.notes}</span>}
+        </p>
+        <button className="caps h-9 shrink-0 px-1 text-[0.68rem]" onClick={() => setLater(true)}>Later</button>
+        <a href={release.url} className="caps flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-navy px-3 text-[0.7rem] text-yellow">
+          <Download aria-hidden="true" size={14} strokeWidth={2.5} /> Download {release.versionName}
+        </a>
+      </div>
+    </div>
+  )
+}

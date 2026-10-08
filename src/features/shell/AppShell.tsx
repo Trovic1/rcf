@@ -4,6 +4,7 @@ import { CalendarDays, House, LogOut, ShieldCheck, Video, Zap, type LucideIcon }
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { registerPush } from '../../lib/push'
 import PushBanner from '../../ui/PushBanner'
+import UpdateBanner from '../../ui/UpdateBanner'
 import Wordmark from '../../ui/Wordmark'
 
 interface Tab { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -38,6 +39,7 @@ export default function AppShell() {
           </button>
         </div>
       </header>
+      <UpdateBanner />
 
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-32 pt-5">
         <Outlet />
