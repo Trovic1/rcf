@@ -71,12 +71,12 @@ function NextDuty({ memberId }: { memberId: string }) {
   return (
     <Coupon aria-label="Next duty">
       <CouponHead right={<span className="caps text-[0.7rem] text-yellow">Duty wallet</span>}>Next duty</CouponHead>
-      <div className="grid grid-cols-3 gap-4 px-5 pb-5 pt-4">
+      <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 px-5 pb-5 pt-4">
         <CouponField label="Service" className="col-span-3">
           {duty ? <span className="text-[1.15rem] font-extrabold [font-stretch:90%]">{EVENT_LABELS[duty.event.kind]}</span> : <span className="text-ink-2/60">—</span>}
         </CouponField>
-        <CouponField label="Date"><span className="carbon">{duty ? ticketDate(new Date(duty.event.starts_at)) : '— —'}</span></CouponField>
-        <CouponField label="Time"><span className="carbon">{duty ? lagosTime(duty.event.starts_at) : '--:--'}</span></CouponField>
+        <CouponField label="Date"><span className="carbon text-[0.92rem]">{duty ? ticketDate(new Date(duty.event.starts_at)) : '— —'}</span></CouponField>
+        <CouponField label="Time"><span className="carbon text-[0.92rem]">{duty ? lagosTime(duty.event.starts_at) : '--:--'}</span></CouponField>
         <CouponField label="Post">{duty ? postFor(duty) : <span className="text-ink-2/60">—</span>}</CouponField>
       </div>
       <Perforation />

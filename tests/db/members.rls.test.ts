@@ -6,6 +6,7 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
   let organizer: TestUser
   let executive: TestUser
   let adminUser: TestUser
+  let otherAdmins: string[] = []
 
   beforeAll(async () => {
     pending = await createTestUser({ full_name: 'Pending Person' })
@@ -16,9 +17,14 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
     await setMember(organizer.id, { status: 'approved' })
     await setMember(executive.id, { status: 'approved', role: 'executive' })
     await setMember(adminUser.id, { status: 'approved', role: 'admin' })
+    // the "last admin" check needs our test admin to be the only one: set any seeded dev admins aside
+    const { data } = await admin.from('members').select('id').eq('role', 'admin').eq('status', 'approved').neq('id', adminUser.id)
+    otherAdmins = (data ?? []).map((r) => r.id)
+    if (otherAdmins.length) await admin.from('members').update({ role: 'executive' }).in('id', otherAdmins)
   })
 
   afterAll(async () => {
+    if (otherAdmins.length) await admin.from('members').update({ role: 'admin' }).in('id', otherAdmins)
     await deleteTestUsers(users)
   })
 
