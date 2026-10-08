@@ -9,8 +9,8 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 1 | Foundation | Sign-up / sign-in with phone, admin approval, three roles (admin / executive / organizer), 400L-only units, locked levels, members admin, tab shell, duty-wallet design, Android APK built by GitHub Actions | [plan](docs/superpowers/plans/2026-10-06-stage-1-foundation.md) | Done |
 | 2 | Power | Generator start/stop, fuel purchases (with receipt photo), maintenance, service-due indicator, monthly summary (WhatsApp + PDF), offline queue, generator settings | [plan](docs/superpowers/plans/2026-10-07-stage-2-power.md) | Done, tested on phone |
 | 3 | Roster + attendance + reminders | 3a weekly roster (Sun→Wed), even shuffle w/o repeats, Northgate (Sunday, ≤4), Friday meeting, publish/share, Home next duty, Power-duty logging · 3b attendance register (present/absent/excused), record page, can't-make-it · 3c push reminders | [plan](docs/superpowers/plans/2026-10-07-stage-3-roster.md) | Done (3c tables reached prod 2026-10-08; phones can now register) |
-| 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | [plan](docs/superpowers/plans/2026-10-07-stage-4-announcements.md) | Done — full-app walkthrough passed on dev, awaiting phone test |
-| 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with safe confirms, mute + meters, health strip | To write | — |
+| 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | [plan](docs/superpowers/plans/2026-10-07-stage-4-announcements.md) | Done — full-app walkthrough passed on dev, tested on phone |
+| 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with hold-to-confirm, mute + meters, health strip | [plan](docs/superpowers/plans/2026-10-08-stage-5-obs.md) | Done against mock OBS — awaiting real OBS laptop |
 | 6 | Polish + launch | Visual polish pass, Vercel deploy for iPhone users, signed release APK, pilot on a midweek service | To write | — |
 
 ## Setup checklist (Aniekan)
@@ -22,6 +22,8 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 - [ ] OBS laptop: WebSocket server enabled + fixed IP in router (Stage 5)
 
 ## Notes / decisions
+
+- OBS: `npm run mock-obs -- --password <pw>` runs a protocol-v5 stand-in on port 4455. App uses obs-websocket-js JSON build. APK allows cleartext ws:// for LAN.
 
 - Dev walkthrough: `node scripts/seed-dev.mjs` seeds 10 dev members (writes git-ignored `.env.devtest.local`), then launch `rcf-devtest` (vite --mode devtest, port 5174). Never seed production.
 
