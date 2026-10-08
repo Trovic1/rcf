@@ -15,6 +15,19 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
+// The member row is kept on the phone so the app still opens (and power can be logged offline)
+// when it is started without signal. The database re-checks everything when entries sync.
+const MEMBER_KEY = 'rcf.member.v1'
+
+function savedMember(id: string): Member | null {
+  try {
+    const m = JSON.parse(localStorage.getItem(MEMBER_KEY) ?? 'null') as Member | null
+    return m?.id === id ? m : null
+  } catch {
+    return null
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [member, setMember] = useState<Member | null>(null)
@@ -23,12 +36,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadMember = useCallback(async (s: Session | null) => {
     if (!s) {
+      localStorage.removeItem(MEMBER_KEY)
       setMember(null)
       setError(false)
       return
     }
     const { data, error: fetchError } = await supabase.from('members').select('*').eq('id', s.user.id).maybeSingle()
-    setError(Boolean(fetchError))
+    if (fetchError) {
+      const saved = savedMember(s.user.id)
+      setError(!saved)
+      setMember(saved)
+      return
+    }
+    if (data) localStorage.setItem(MEMBER_KEY, JSON.stringify(data))
+    else localStorage.removeItem(MEMBER_KEY)
+    setError(false)
     setMember((data as Member | null) ?? null)
   }, [])
 

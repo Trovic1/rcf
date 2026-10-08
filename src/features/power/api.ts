@@ -16,12 +16,22 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
   return result.data
 }
 
-/** Is this member on Power in this week's published roster? */
+const DUTY_KEY = 'rcf.onPowerDuty.v1'
+
+/** Is this member on Power in this week's published roster? Remembered on the phone for use without signal. */
 export async function fetchOnPowerDuty(memberId: string): Promise<boolean> {
-  const rows = check(
-    await supabase.from('roster_assignments').select('member_id').eq('week_start', weekStartFor()).eq('member_id', memberId).eq('unit', 'power'),
-  ) as Array<{ member_id: string }>
-  return rows.length > 0
+  const week = weekStartFor()
+  try {
+    const rows = check(
+      await supabase.from('roster_assignments').select('member_id').eq('week_start', week).eq('member_id', memberId).eq('unit', 'power'),
+    ) as Array<{ member_id: string }>
+    localStorage.setItem(DUTY_KEY, JSON.stringify({ memberId, week, onDuty: rows.length > 0 }))
+    return rows.length > 0
+  } catch (e) {
+    const saved = JSON.parse(localStorage.getItem(DUTY_KEY) ?? 'null') as { memberId: string; week: string; onDuty: boolean } | null
+    if (saved?.memberId === memberId && saved.week === week) return saved.onDuty
+    throw e
+  }
 }
 
 export async function fetchMonth(year: number, month: number): Promise<PowerLog> {
