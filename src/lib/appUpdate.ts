@@ -5,7 +5,8 @@ export const BUILD_NUMBER = Number(import.meta.env.VITE_BUILD_NUMBER ?? 0) || 0
 
 const base = import.meta.env.VITE_SUPABASE_URL as string
 /** Stable public link to the newest Android app. */
-export const APK_URL = `${base}/storage/v1/object/public/releases/oc-hub.apk`
+// ?download= makes the server send Content-Disposition: attachment; Android's downloader can stall without it
+export const APK_URL = `${base}/storage/v1/object/public/releases/oc-hub.apk?download=oc-hub.apk`
 
 export function latestReleaseUrl(supabaseUrl: string) {
   return `${supabaseUrl}/storage/v1/object/public/releases/latest.json`

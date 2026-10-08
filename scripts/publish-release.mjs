@@ -13,7 +13,7 @@ if (!apk || !existsSync(apk) || !Number.isInteger(versionCode) || versionCode < 
 }
 
 const apkUrl = `https://${PROD_REF}.supabase.co/storage/v1/object/public/releases/oc-hub.apk`
-const latest = { versionCode, versionName: `1.0.${versionCode}`, url: `${apkUrl}?v=${versionCode}`, ...(notes ? { notes } : {}) }
+const latest = { versionCode, versionName: `1.0.${versionCode}`, url: `${apkUrl}?download=oc-hub.apk&v=${versionCode}`, ...(notes ? { notes } : {}) }
 // beside the APK; paths stay relative because the storage CLI reads "C:\..." as a URL scheme
 const latestFile = join(dirname(apk), 'latest.json')
 writeFileSync(latestFile, JSON.stringify(latest, null, 2))

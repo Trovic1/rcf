@@ -1,4 +1,4 @@
-import { isNewer, latestReleaseUrl, parseRelease } from './appUpdate'
+import { APK_URL, isNewer, latestReleaseUrl, parseRelease } from './appUpdate'
 
 const release = { versionCode: 42, versionName: '1.0.42', url: 'https://x.supabase.co/storage/v1/object/public/releases/oc-hub.apk?v=42' }
 
@@ -24,4 +24,8 @@ test('missing or malformed manifests are ignored', () => {
   expect(parseRelease({ versionCode: 42, versionName: '1.0.42', url: 'javascript:alert(1)' })).toBeNull()
   expect(parseRelease(release)).toEqual(release)
   expect(parseRelease({ ...release, notes: 'Fixes' })).toEqual({ ...release, notes: 'Fixes' })
+})
+
+test('the download link asks for a file download, which Android needs to finish it', () => {
+  expect(APK_URL).toMatch(/\/releases\/oc-hub\.apk\?download=oc-hub\.apk$/)
 })

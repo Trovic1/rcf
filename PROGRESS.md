@@ -9,9 +9,10 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 1 | Foundation | Sign-up / sign-in with phone, admin approval, three roles (admin / executive / organizer), 400L-only units, locked levels, members admin, tab shell, duty-wallet design, Android APK built by GitHub Actions | [plan](docs/superpowers/plans/2026-10-06-stage-1-foundation.md) | Done |
 | 2 | Power | Generator start/stop, fuel purchases (with receipt photo), maintenance, service-due indicator, monthly summary (WhatsApp + PDF), offline queue, generator settings | [plan](docs/superpowers/plans/2026-10-07-stage-2-power.md) | Done, tested on phone |
 | 3 | Roster + attendance + reminders | 3a weekly roster (Sun→Wed), even shuffle w/o repeats, Northgate (Sunday, ≤4), Friday meeting, publish/share, Home next duty, Power-duty logging · 3b attendance register (present/absent/excused), record page, can't-make-it · 3c push reminders | [plan](docs/superpowers/plans/2026-10-07-stage-3-roster.md) | Done (3c tables reached prod 2026-10-08; phones can now register) |
-| 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | [plan](docs/superpowers/plans/2026-10-07-stage-4-announcements.md) | Done — full-app walkthrough passed on dev, tested on phone |
+| 4 | Announcements | Compose, target units, send now or schedule, Home feed with unread, WhatsApp share | (planned in-session; see the spec and Stage 7 notes) | Done — full-app walkthrough passed on dev, tested on phone |
 | 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with hold-to-confirm, mute + meters, health strip | [plan](docs/superpowers/plans/2026-10-08-stage-5-obs.md) | Done against mock OBS — awaiting real OBS laptop |
 | 6 | Polish + launch | Renamed OC-HUB, app icon + splash, signed release APK with version numbers, in-app update banner + public APK download, web on Vercel, design finish review + DESIGN.md, whole-branch code review, merged to main | [plan](docs/superpowers/plans/2026-10-08-stage-6-launch.md) | Done — pilot pending ([pilot guide](docs/pilot.md)) |
+| 7 | Pilot feedback | Executives are admins, "can't make it" push to 500L, 12h generator alert, "service starts now" reminder, no duplicate announcements, published-week warnings, OBS drop banner, offline banner, APK download fix | [plan](docs/superpowers/plans/2026-10-08-stage-7-feedback.md) | In progress |
 
 ## After the pilot (from the pre-launch review)
 
@@ -30,7 +31,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 ## Notes / decisions
 
 - **Releasing an update:** push to `main` → GitHub Actions builds + signs `app-release.apk` (version `1.0.<run number>`, artifact `oc-hub-apk`) → `gh run download <run-id> -n oc-hub-apk -D dist-apk` → `node scripts/publish-release.mjs dist-apk/app-release.apk <run-number> "what's new"` (uploads to the prod `releases` bucket). Installed apps show "New version" on next open. Web: `vercel --prod`.
-- **Links:** web https://oc-hub-futa.vercel.app · APK https://jmyhfaawqxeucbgdflnx.supabase.co/storage/v1/object/public/releases/oc-hub.apk
+- **Links:** web https://oc-hub-futa.vercel.app · APK https://jmyhfaawqxeucbgdflnx.supabase.co/storage/v1/object/public/releases/oc-hub.apk?download=oc-hub.apk
 - **Signing key:** `Documents/oc-hub-release-key/oc-hub-release.p12` (+ password.txt, alias.txt); also in GitHub secrets ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS. Losing it = every phone must uninstall to update.
 - **Icons:** edit `assets/icon.svg`, then `node scripts/make-icons.mjs`.
 
