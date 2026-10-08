@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { BellRing, CalendarDays, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { shareText } from '../../lib/share'
-import { UNITS, UNIT_LABELS, placementLabel } from '../../lib/types'
+import { UNITS, UNIT_LABELS, placementLabel, isAdmin } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import PeriodSwitcher from '../../ui/PeriodSwitcher'
 import Stamp from '../../ui/Stamp'
@@ -19,7 +19,7 @@ const EMPTY: WeekData = { week: null, assignments: [], events: [] }
 
 export default function RosterPage() {
   const { member } = useAuth()
-  const isExec = member?.role === 'executive' || member?.role === 'admin'
+  const isExec = isAdmin(member?.role)
   const [weekStart, setWeekStart] = useState(() => weekStartFor())
   const [data, setData] = useState<WeekData>(EMPTY)
   const [members, setMembers] = useState<RosterMember[]>([])

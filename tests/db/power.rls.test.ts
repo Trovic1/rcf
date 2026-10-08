@@ -49,6 +49,14 @@ describe.skipIf(!dbTestsEnabled)('power log rules', () => {
     expect(stop.data?.stopped_by).toBe(powerMember.id)
   })
 
+  it('lets an executive log power like an admin', async () => {
+    const exec = await createTestUser({ full_name: 'Power Executive', level: 500, unit: null })
+    users.push(exec)
+    await setMember(exec.id, { status: 'approved', role: 'executive' })
+    const r = await exec.client.from('fuel_purchases').insert(fuel(exec)).select().single()
+    expect(r.error).toBeNull()
+  })
+
   it('allows only one open run at a time', async () => {
     const first = await powerMember.client.from('generator_runs').insert(run(powerMember)).select().single()
     expect(first.error).toBeNull()

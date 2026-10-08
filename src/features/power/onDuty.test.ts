@@ -21,3 +21,9 @@ test('with nothing remembered for this member, no signal still fails', async () 
   db.result = offline
   await expect(fetchOnPowerDuty('m2')).rejects.toBeTruthy()
 })
+
+test('executives log power like any admin', async () => {
+  const { canLogPower } = await import('./api')
+  expect(canLogPower({ role: 'executive', unit: null, status: 'approved' })).toBe(true)
+  expect(canLogPower({ role: 'organizer', unit: null, status: 'approved' })).toBe(false)
+})

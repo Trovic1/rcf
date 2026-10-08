@@ -14,11 +14,12 @@ import AttendancePage from '../roster/AttendancePage'
 import AttendanceRecordPage from '../roster/AttendanceRecordPage'
 import RemindersPage from '../roster/RemindersPage'
 import RosterPage from '../roster/RosterPage'
+import { isAdmin } from '../../lib/types'
 import AppShell from './AppShell'
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const { member } = useAuth()
-  return member?.role === 'admin' ? children : <Navigate to="/" replace />
+  return isAdmin(member?.role) ? children : <Navigate to="/" replace />
 }
 
 export default function ShellRoutes() {

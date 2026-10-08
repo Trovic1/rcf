@@ -5,6 +5,7 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import { sendTestNotification } from '../../lib/push'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import { fetchRules, updateRule, type ReminderRule } from './remindersApi'
+import { isAdmin } from '../../lib/types'
 import { EVENT_LABELS, type EventKind } from './types'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
@@ -12,7 +13,7 @@ const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 /** When each reminder goes out. Executives and admins edit; everyone can test their phone. */
 export default function RemindersPage() {
   const { member } = useAuth()
-  const canEdit = member?.role === 'executive' || member?.role === 'admin'
+  const canEdit = isAdmin(member?.role)
   const [rules, setRules] = useState<ReminderRule[]>([])
   const [error, setError] = useState<string | null>(null)
   const [testResult, setTestResult] = useState<string | null>(null)

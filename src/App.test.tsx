@@ -51,9 +51,9 @@ test('organizer visiting /admin is sent home', () => {
   expect(screen.getByRole('heading', { name: /Home, Ada/ })).toBeInTheDocument()
 })
 
-test('executive does not see the Admin tab', () => {
+test('an executive is also an admin and sees the Admin tab', () => {
   renderWith({ member: member({ role: 'executive' }) })
-  expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument()
 })
 
 test('admin sees the Admin tab', () => {

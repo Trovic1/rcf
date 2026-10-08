@@ -23,7 +23,7 @@ describe.skipIf(!dbTestsEnabled)('announcement rules', () => {
 
   async function post(fields: Record<string, unknown>) {
     const r = await executive.client.from('announcements')
-      .insert({ title: 'Test notice', body: 'Hello team', created_by: executive.id, ...fields }).select().single()
+      .insert({ title: `Test notice ${Math.random().toString(36).slice(2, 8)}`, body: 'Hello team', created_by: executive.id, ...fields }).select().single()
     if (r.data) ids.push(r.data.id)
     return r
   }
@@ -33,6 +33,15 @@ describe.skipIf(!dbTestsEnabled)('announcement rules', () => {
     const denied = await soundMember.client.from('announcements')
       .insert({ title: 'Sneaky', body: 'x', created_by: soundMember.id, send_at: new Date().toISOString() })
     expect(denied.error).not.toBeNull()
+  })
+
+  it('refuses the same announcement twice within ten minutes, but allows an edited one', async () => {
+    const first = await post({ title: 'Rehearsal moved', body: 'Saturday 4pm' })
+    expect(first.error).toBeNull()
+    const again = await post({ title: 'Rehearsal moved', body: 'Saturday 4pm' })
+    expect(again.error?.message).toContain('already sent')
+    const edited = await post({ title: 'Rehearsal moved', body: 'Saturday 5pm' })
+    expect(edited.error).toBeNull()
   })
 
   it('hides unsent announcements from members but not executives', async () => {

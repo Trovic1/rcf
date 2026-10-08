@@ -7,6 +7,7 @@ import Stamp from '../../ui/Stamp'
 import { lagosTime, ticketDate } from '../../ui/format'
 import { fetchRosterMembers, fetchWeek, type RosterMember } from './api'
 import { fetchEvent, fetchRegister, saveRegister, type AttendanceStatus, type TakenEvent } from './attendanceApi'
+import { isAdmin } from '../../lib/types'
 import { EVENT_LABELS } from './types'
 
 const OPTIONS: Array<{ value: AttendanceStatus; label: string; on: string }> = [
@@ -19,7 +20,7 @@ const OPTIONS: Array<{ value: AttendanceStatus; label: string; on: string }> = [
 export default function AttendancePage() {
   const { eventId } = useParams()
   const { member } = useAuth()
-  const isExec = member?.role === 'executive' || member?.role === 'admin'
+  const isExec = isAdmin(member?.role)
   const [event, setEvent] = useState<TakenEvent | null>(null)
   const [members, setMembers] = useState<RosterMember[]>([])
   const [status, setStatus] = useState<Record<string, AttendanceStatus>>({})

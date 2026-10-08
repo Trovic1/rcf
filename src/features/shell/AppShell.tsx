@@ -6,6 +6,7 @@ import { registerPush } from '../../lib/push'
 import { syncPending } from '../power/sync'
 import PushBanner from '../../ui/PushBanner'
 import UpdateBanner from '../../ui/UpdateBanner'
+import { isAdmin } from '../../lib/types'
 import Wordmark from '../../ui/Wordmark'
 
 interface Tab { to: string; label: string; icon: LucideIcon; end?: boolean }
@@ -38,7 +39,7 @@ export default function AppShell() {
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [memberId])
-  const tabs = member?.role === 'admin' ? [...TABS, ADMIN_TAB] : TABS
+  const tabs = isAdmin(member?.role) ? [...TABS, ADMIN_TAB] : TABS
   return (
     <div className="flex min-h-dvh flex-col bg-stock">
       <PushBanner />

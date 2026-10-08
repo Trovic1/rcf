@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase'
 import type { QueuedOp } from '../../lib/offlineQueue'
 import type { Member } from '../../lib/types'
+import { isAdmin } from '../../lib/types'
 import { monthRange } from './calc'
 import { classifyPowerError } from './errors'
 import { weekStartFor } from '../roster/weeks'
@@ -8,7 +9,7 @@ import type { FuelPurchase, GeneratorRun, Maintenance, MaintenanceKind, PowerLog
 
 /** Admins, plus approved members whose fixed unit is Power (until the roster adds "Power duty this week"). */
 export function canLogPower(m: Pick<Member, 'role' | 'unit' | 'status'> | null): boolean {
-  return !!m && m.status === 'approved' && (m.role === 'admin' || m.unit === 'power')
+  return !!m && m.status === 'approved' && (isAdmin(m.role) || m.unit === 'power')
 }
 
 function check<T>(result: { data: T; error: { code?: string; message: string } | null }): T {

@@ -7,7 +7,7 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
   let organizer: TestUser
   let executive: TestUser
   let adminUser: TestUser
-  let otherAdmins: string[] = []
+  let otherAdmins: Array<{ id: string; role: string }> = []
 
   beforeAll(async () => {
     pending = await createTestUser({ full_name: 'Pending Person' })
@@ -18,14 +18,15 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
     await setMember(organizer.id, { status: 'approved' })
     await setMember(executive.id, { status: 'approved', role: 'executive' })
     await setMember(adminUser.id, { status: 'approved', role: 'admin' })
-    // the "last admin" check needs our test admin to be the only one: set any seeded dev admins aside
-    const { data } = await admin.from('members').select('id').eq('role', 'admin').eq('status', 'approved').neq('id', adminUser.id)
-    otherAdmins = (data ?? []).map((r) => r.id)
-    if (otherAdmins.length) await admin.from('members').update({ role: 'executive' }).in('id', otherAdmins)
+    // the "last admin" check needs our test admin and executive to be the only ones: set seeded dev admins aside
+    const { data } = await admin.from('members').select('id, role').in('role', ['admin', 'executive']).eq('status', 'approved')
+      .not('id', 'in', `(${adminUser.id},${executive.id})`)
+    otherAdmins = data ?? []
+    if (otherAdmins.length) await admin.from('members').update({ role: 'organizer' }).in('id', otherAdmins.map((a) => a.id))
   })
 
   afterAll(async () => {
-    if (otherAdmins.length) await admin.from('members').update({ role: 'admin' }).in('id', otherAdmins)
+    for (const a of otherAdmins) await admin.from('members').update({ role: a.role }).eq('id', a.id)
     await deleteTestUsers(users)
   })
 
@@ -72,15 +73,19 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
     expect(ids).toEqual(expect.arrayContaining([pending.id, organizer.id, executive.id, adminUser.id]))
   })
 
-  it('blocks organizers and executives from approving or promoting', async () => {
+  it('blocks organizers from approving or promoting', async () => {
     await organizer.client.from('members').update({ status: 'approved' }).eq('id', pending.id)
     await organizer.client.from('members').update({ role: 'admin' }).eq('id', organizer.id)
-    await executive.client.from('members').update({ status: 'approved' }).eq('id', pending.id)
-    await executive.client.from('members').update({ role: 'admin' }).eq('id', executive.id)
-    const { data } = await admin.from('members').select('id, role, status').in('id', [pending.id, organizer.id, executive.id])
+    const { data } = await admin.from('members').select('id, role, status').in('id', [pending.id, organizer.id])
     expect(data?.find((r) => r.id === pending.id)?.status).toBe('pending')
     expect(data?.find((r) => r.id === organizer.id)?.role).toBe('organizer')
-    expect(data?.find((r) => r.id === executive.id)?.role).toBe('executive')
+  })
+
+  it('lets an executive do what an admin does, such as approving a member', async () => {
+    const extra = await createTestUser({ full_name: 'Exec Approves Me' })
+    users.push(extra)
+    const r = await executive.client.from('members').update({ status: 'approved' }).eq('id', extra.id).select().single()
+    expect(r.data?.status).toBe('approved')
   })
 
   it('lets an admin approve a pending member and make someone an executive', async () => {
@@ -93,11 +98,20 @@ describe.skipIf(!dbTestsEnabled)('members table rules', () => {
     expect(promote.data?.role).toBe('executive')
   })
 
-  it('refuses to demote or deactivate the last approved admin', async () => {
-    const demote = await adminUser.client.from('members').update({ role: 'executive' }).eq('id', adminUser.id)
+  it('refuses to demote or deactivate the last approved admin or executive', async () => {
+    // leave our test admin as the only one with admin powers
+    const { data: others } = await admin.from('members').select('id, role').in('role', ['admin', 'executive']).eq('status', 'approved').neq('id', adminUser.id)
+    for (const o of others ?? []) await setMember(o.id, { role: 'organizer' })
+    const demote = await adminUser.client.from('members').update({ role: 'organizer' }).eq('id', adminUser.id)
     expect(demote.error?.message).toContain('At least one approved admin is required')
     const deactivate = await adminUser.client.from('members').update({ status: 'deactivated' }).eq('id', adminUser.id)
     expect(deactivate.error?.message).toContain('At least one approved admin is required')
+    // an executive counts: with one around, the admin may step down to organizer
+    await setMember(executive.id, { role: 'executive' })
+    const stepDown = await adminUser.client.from('members').update({ role: 'organizer' }).eq('id', adminUser.id).select().single()
+    expect(stepDown.data?.role).toBe('organizer')
+    await setMember(adminUser.id, { role: 'admin' })
+    for (const o of others ?? []) await setMember(o.id, { role: o.role })
   })
 
   it('refuses to change a phone number', async () => {

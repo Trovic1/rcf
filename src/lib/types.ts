@@ -8,6 +8,11 @@ export const ROLES = ['organizer', 'executive', 'admin'] as const
 export type MemberRole = (typeof ROLES)[number]
 export type MemberStatus = 'pending' | 'approved' | 'deactivated'
 
+/** Every executive is an admin (not every admin is an executive): both get the admin tools. */
+export function isAdmin(role: MemberRole | null | undefined): boolean {
+  return role === 'admin' || role === 'executive'
+}
+
 export interface Member {
   id: string
   full_name: string

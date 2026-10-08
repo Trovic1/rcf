@@ -6,11 +6,12 @@ import { shareText } from '../../lib/share'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import { deleteAnnouncement, fetchAnnouncements, fetchReadIds, markRead, type Announcement } from './api'
+import { isAdmin } from '../../lib/types'
 import { announcementWhatsapp, audienceLabel, whenLabel } from './format'
 
 export default function AnnouncementsPage() {
   const { member } = useAuth()
-  const isExec = member?.role === 'executive' || member?.role === 'admin'
+  const isExec = isAdmin(member?.role)
   const flash = (useLocation().state as { flash?: string } | null)?.flash
   const [items, setItems] = useState<Announcement[] | null>(null)
   const [error, setError] = useState<string | null>(null)

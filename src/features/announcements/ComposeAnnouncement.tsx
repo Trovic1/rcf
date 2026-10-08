@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { ArrowLeft, Megaphone } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
-import { UNITS, UNIT_LABELS, type Unit } from '../../lib/types'
+import { UNITS, UNIT_LABELS, type Unit, isAdmin } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Field from '../../ui/Field'
 import { fromLagosInput, lagosTime, ticketDate, toLagosInput } from '../../ui/format'
@@ -21,7 +21,7 @@ export default function ComposeAnnouncement() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (member?.role !== 'executive' && member?.role !== 'admin') return <Navigate to="/announcements" replace />
+  if (!isAdmin(member?.role)) return <Navigate to="/announcements" replace />
 
   function toggleUnit(u: Unit) {
     setUnits((list) => (list.includes(u) ? list.filter((x) => x !== u) : UNITS.filter((x) => x === u || list.includes(x))))

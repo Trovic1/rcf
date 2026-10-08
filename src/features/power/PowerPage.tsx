@@ -8,6 +8,7 @@ import { elapsed, lagosDayKey, lagosTime, ticketDate } from '../../ui/format'
 import { canLogPower, deleteEntry, fetchOnPowerDuty } from './api'
 import { formatHours, formatNaira, monthLabel, runHours } from './calc'
 import { MAINTENANCE_LABELS, type PowerLog } from './types'
+import { isAdmin } from '../../lib/types'
 import { usePower } from './usePower'
 
 function useNow(intervalMs: number) {
@@ -64,7 +65,7 @@ export default function PowerPage() {
     fetchOnPowerDuty(member!.id).then(setOnDuty).catch(() => setOnDuty(false))
   }, [member])
   const canLog = canLogPower(member) || onDuty
-  const isAdmin = member?.role === 'admin'
+  const canManage = isAdmin(member?.role)
   const [justStarted, setJustStarted] = useState(false)
   const flash = (useLocation().state as { flash?: string } | null)?.flash
 
@@ -94,7 +95,7 @@ export default function PowerPage() {
     }
   }
 
-  const deletable = (e: Entry) => isAdmin || (canLog && e.owner === member!.id && now - Date.parse(e.createdAt) < 24 * 3_600_000)
+  const deletable = (e: Entry) => canManage || (canLog && e.owner === member!.id && now - Date.parse(e.createdAt) < 24 * 3_600_000)
 
   return (
     <div className="flex flex-col gap-5">
