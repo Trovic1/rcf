@@ -141,7 +141,7 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.2rem 0.6rem 0.18rem;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1;
     clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 100%, 0 100%);
   }
@@ -159,6 +159,7 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
     font-size: 0.95rem;
+    white-space: nowrap;
     clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
     transition:
       transform 120ms var(--ease-out-expo),
@@ -181,16 +182,41 @@
     background: var(--color-navy);
     color: var(--color-on-navy);
   }
+  /* Outline in the text colour; the two gradients redraw the edge across the chamfered corners,
+     which clip-path would otherwise cut out of the inset border. */
   .btn-ghost {
-    background: transparent;
+    --chamfer: 10px;
     color: var(--color-ink);
-    box-shadow: inset 0 0 0 2px var(--color-ink);
+    box-shadow: inset 0 0 0 2px currentColor;
+    background:
+      linear-gradient(to bottom right, transparent calc(50% - 1.5px), currentColor calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)) top left / var(--chamfer) var(--chamfer) no-repeat,
+      linear-gradient(to bottom right, transparent calc(50% - 1.5px), currentColor calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)) bottom right / var(--chamfer) var(--chamfer) no-repeat;
+  }
+  .btn-ghost.btn-sm {
+    --chamfer: 7px;
   }
   .btn-sm {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     padding: 0 0.9rem;
     font-size: 0.8rem;
     clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  }
+
+  /* File pickers (receipt photo): the browser's button dressed as a small navy control */
+  input[type='file']::file-selector-button {
+    font: inherit;
+    font-stretch: 75%;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.8rem;
+    min-height: 2.75rem;
+    margin-right: 0.75rem;
+    padding: 0 0.9rem;
+    border: 0;
+    border-radius: 4px;
+    background: var(--color-navy);
+    color: var(--color-on-navy);
   }
 
   /* Form field: ruled box with a tab-cap label */

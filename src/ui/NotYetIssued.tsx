@@ -17,7 +17,7 @@ export default function NotYetIssued({ title, icon: Icon, stage, items }: {
           <Icon aria-hidden="true" size={14} strokeWidth={2.5} /> {title}
         </CouponHead>
         <div className="px-5 pb-5 pt-4">
-          <p className="caps text-[0.68rem] text-ink-2">Coming in this tab</p>
+          <p className="caps text-[0.75rem] text-ink-2">Coming in this tab</p>
           <ul className="mt-3 flex flex-col gap-2.5">
             {items.map((item, i) => (
               <li key={item} className="flex items-baseline gap-3 text-[0.98rem]">

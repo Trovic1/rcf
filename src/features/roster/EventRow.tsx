@@ -53,7 +53,7 @@ export default function EventRow({ event, memberId, isExec, unavailable, onChang
         <div className="flex items-center gap-3">
           {isExec && (
             <Link to={`/roster/attendance/${event.id}`} aria-label={`Register for ${EVENT_LABELS[event.kind]}`}
-              className="caps flex h-9 items-center gap-1 rounded-md px-2 text-[0.68rem] text-carbon hover:bg-carbon-wash">
+              className="caps flex h-9 items-center gap-1 rounded-md px-2 text-[0.75rem] text-carbon hover:bg-carbon-wash">
               <ClipboardCheck aria-hidden="true" size={15} /> Register
             </Link>
           )}
@@ -65,12 +65,12 @@ export default function EventRow({ event, memberId, isExec, unavailable, onChang
         <div className="flex items-center justify-between gap-3 rounded-md bg-carbon-wash px-3 py-2 text-sm text-carbon">
           <span>You can't make it: {unavailable.reason}</span>
           {upcoming && (
-            <button className="caps shrink-0 text-[0.68rem] underline" disabled={busy}
+            <button className="caps shrink-0 text-[0.75rem] underline" disabled={busy}
               onClick={() => void act(() => withdrawUnavailable(event.id, memberId))}>Withdraw</button>
           )}
         </div>
       ) : upcoming && !asking ? (
-        <button className="caps self-start text-[0.68rem] text-ink-2 underline" onClick={() => setAsking(true)}
+        <button className="caps self-start text-[0.75rem] text-ink-2 underline" onClick={() => setAsking(true)}
           aria-label={`Can't make it to ${EVENT_LABELS[event.kind]}`}>
           Can't make it?
         </button>
@@ -78,7 +78,7 @@ export default function EventRow({ event, memberId, isExec, unavailable, onChang
 
       {asking && (
         <form onSubmit={send} className="flex gap-2">
-          <input aria-label="Reason" className="field-input !min-h-10 !text-sm" maxLength={200} placeholder="Reason, e.g. exam"
+          <input aria-label="Reason" className="field-input !min-h-11 !text-sm" maxLength={200} placeholder="Reason, e.g. exam"
             value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
           <button className="btn btn-navy btn-sm" disabled={busy}>Send</button>
         </form>

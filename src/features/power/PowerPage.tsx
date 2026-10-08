@@ -129,7 +129,7 @@ export default function PowerPage() {
         <div className="flex items-center justify-between gap-4 px-5 pb-5 pt-4">
           {p.openRun ? (
             <div className="min-w-0">
-              <p className="caps text-[0.66rem] text-ink-2">Running for</p>
+              <p className="caps text-[0.75rem] text-ink-2">Running for</p>
               <p className="carbon text-[2.6rem] font-medium leading-none">{elapsed(now - Date.parse(p.openRun.started_at))}</p>
               <p className="mt-2 truncate text-sm text-ink-2">
                 Started by {p.names[p.openRun.started_by] ?? 'you'} at {lagosTime(p.openRun.started_at)}
@@ -137,7 +137,7 @@ export default function PowerPage() {
             </div>
           ) : (
             <div className="min-w-0">
-              <p className="caps text-[0.66rem] text-ink-2">Status</p>
+              <p className="caps text-[0.75rem] text-ink-2">Status</p>
               <p className="text-[1.6rem] font-extrabold leading-tight [font-stretch:90%]">Off</p>
               <p className="mt-1 text-sm text-ink-2">
                 {p.loading ? 'Checking…' : p.log.runs[0]?.stopped_at ? `Last stopped at ${lagosTime(p.log.runs[0].stopped_at)}` : 'No runs this month yet.'}
@@ -171,7 +171,7 @@ export default function PowerPage() {
       )}
 
       <Coupon as="section" aria-label="This month">
-        <CouponHead right={<Link to="/power/summary" className="caps text-[0.7rem] text-yellow underline">Report</Link>}>
+        <CouponHead right={<Link to="/power/summary" className="caps -my-2.5 inline-flex min-h-11 items-center text-[0.75rem] text-yellow underline">Report</Link>}>
           {monthLabel(p.year, p.month)}
         </CouponHead>
         <div className="grid grid-cols-3 gap-4 px-5 py-4">
@@ -195,7 +195,7 @@ export default function PowerPage() {
         )}
         {days.map((day) => (
           <div key={day} className="flex flex-col gap-2">
-            <p className="carbon px-1 text-[0.72rem]">{ticketDate(new Date(`${day}T12:00:00Z`))}</p>
+            <p className="carbon px-1 text-[0.8rem]">{ticketDate(new Date(`${day}T12:00:00Z`))}</p>
             <Coupon as="div" className="divide-y divide-dashed divide-rule">
               {entries.filter((e) => lagosDayKey(e.at) === day).map((e) => (
                 <div key={e.key} className="flex items-center gap-3 px-4 py-3">
@@ -204,11 +204,11 @@ export default function PowerPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{e.title}</p>
-                    <p className="truncate text-sm text-ink-2">{e.meta}</p>
+                    <p className="line-clamp-2 text-sm text-ink-2">{e.meta}</p>
                   </div>
                   <span className="carbon shrink-0 text-[0.85rem]">{e.value}</span>
                   {deletable(e) && (
-                    <button aria-label={`Delete ${e.title}`} className="grid size-9 shrink-0 place-items-center rounded-md text-ink-2 hover:text-void"
+                    <button aria-label={`Delete ${e.title}`} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:text-void"
                       onClick={() => void onDelete(e)}>
                       <Trash2 aria-hidden="true" size={16} />
                     </button>

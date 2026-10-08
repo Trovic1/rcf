@@ -54,8 +54,8 @@ export default function GeneratorSettings() {
             </Field>
           </div>
           <Perforation />
-          <div className="flex items-center gap-3 px-5 py-3">
-            <button className="btn btn-navy btn-sm" disabled={busy}>Save settings</button>
+          <div className="flex flex-col gap-2 px-5 py-3">
+            <button className="btn btn-primary w-full" disabled={busy}>Save settings</button>
             {status && <span role="status" className="text-sm text-ink-2">{status}</span>}
           </div>
         </form>

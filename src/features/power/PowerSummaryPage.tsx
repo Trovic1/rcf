@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, ChevronLeft, ChevronRight, FileDown, MessageCircle } from 'lucide-react'
+import { ArrowLeft, FileDown, MessageCircle } from 'lucide-react'
 import { shareFile, shareText } from '../../lib/share'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import { lagosYearMonth } from '../../ui/format'
 import { fetchMemberNames, fetchMonth, fetchServiceInputs, fetchSettings } from './api'
 import { formatHours, formatNaira, monthLabel, monthSummary, serviceStatus, whatsappSummary, type ServiceStatus } from './calc'
 import { buildPowerPdf } from './report'
+import PeriodSwitcher from '../../ui/PeriodSwitcher'
 import type { PowerLog } from './types'
 
 const EMPTY: PowerLog = { runs: [], fuel: [], maintenance: [] }
@@ -63,30 +64,24 @@ export default function PowerSummaryPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/power" className="caps flex items-center gap-1.5 px-1 text-[0.75rem] text-ink-2">
+      <Link to="/power" className="caps flex min-h-11 items-center gap-1.5 self-start px-1 text-[0.75rem] text-ink-2">
         <ArrowLeft aria-hidden="true" size={15} /> Power
       </Link>
-      <div className="flex items-center justify-between gap-2 px-1">
-        <button aria-label="Previous month" className="grid size-10 place-items-center rounded-md text-ink hover:bg-white" onClick={() => step(-1)}>
-          <ChevronLeft aria-hidden="true" size={20} />
-        </button>
-        <h1 className="text-center text-[1.45rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">{monthLabel(ym.year, ym.month)}</h1>
-        <button aria-label="Next month" className="grid size-10 place-items-center rounded-md text-ink hover:bg-white disabled:opacity-30" disabled={isCurrent} onClick={() => step(1)}>
-          <ChevronRight aria-hidden="true" size={20} />
-        </button>
-      </div>
+      <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">Power report</h1>
+      <PeriodSwitcher unit="month" label={monthLabel(ym.year, ym.month)} onStep={step} nextDisabled={isCurrent} />
 
       {error && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{error}</p>}
 
       <Coupon as="section" aria-label="Totals">
-        <CouponHead right={<span className="caps text-[0.7rem] text-yellow">Power report</span>}>Totals</CouponHead>
+        <CouponHead>Totals</CouponHead>
         <div className={`flex flex-col gap-4 px-5 pb-5 pt-4 ${loading ? 'opacity-50' : ''}`}>
           <div>
-            <p className="caps text-[0.66rem] text-ink-2">Total spent</p>
+            <p className="caps text-[0.75rem] text-ink-2">Total spent</p>
             <p className="carbon text-[2.2rem] leading-none">{formatNaira(summary.totalCost)}</p>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <CouponField label="Fuel"><span className="carbon">{summary.litres} L · {formatNaira(summary.fuelCost)}</span></CouponField>
+            <CouponField label="Fuel"><span className="carbon">{summary.litres} L</span></CouponField>
+            <CouponField label="Fuel cost"><span className="carbon">{formatNaira(summary.fuelCost)}</span></CouponField>
             <CouponField label="Maintenance"><span className="carbon">{formatNaira(summary.maintenanceCost)}</span></CouponField>
             <CouponField label="Run time"><span className="carbon">{formatHours(summary.runHours)} h</span></CouponField>
             <CouponField label="Runs"><span className="carbon">{summary.runCount}</span></CouponField>
@@ -94,7 +89,7 @@ export default function PowerSummaryPage() {
         </div>
         <Perforation />
         <div className="flex items-center justify-between px-5 py-3">
-          <span className="caps text-[0.68rem] text-ink-2">Next service</span>
+          <span className="caps text-[0.75rem] text-ink-2">Next service</span>
           <span className={`carbon text-[0.82rem] ${service.overdue ? '!text-void' : ''}`}>
             {service.overdue ? `Overdue ${formatHours(-service.dueIn)} h` : `In ${formatHours(service.dueIn)} h`}
           </span>

@@ -15,7 +15,7 @@ export default function LogFormShell({ title, icon: Icon, onSubmit, submitLabel,
 }) {
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/power" className="caps flex items-center gap-1.5 px-1 text-[0.75rem] text-ink-2">
+      <Link to="/power" className="caps flex min-h-11 items-center gap-1.5 self-start px-1 text-[0.75rem] text-ink-2">
         <ArrowLeft aria-hidden="true" size={15} /> Power
       </Link>
       <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">{title}</h1>

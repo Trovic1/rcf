@@ -17,17 +17,14 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-end justify-between gap-3 px-1">
-        <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">Welcome, {firstName}</h1>
-        <span className="carbon pb-1 text-[0.78rem]">{ticketDate()}</span>
-      </div>
+      <h1 className="sr-only">Home, {firstName}</h1>
 
       <NextDuty memberId={member.id} />
 
       <AnnouncementsFeed />
 
       <Coupon aria-label="Member pass">
-        <CouponHead right={<span className="caps text-[0.7rem] text-on-navy-2">{ROLE_LABELS[member.role]}</span>}>
+        <CouponHead right={<span className="caps text-[0.75rem] text-on-navy-2">{ROLE_LABELS[member.role]}</span>}>
           Member pass
         </CouponHead>
         <div className="flex flex-col gap-4 px-5 pb-5 pt-4">
@@ -42,7 +39,7 @@ export default function HomePage() {
         </div>
         <Perforation />
         <div className="flex items-center justify-between px-5 py-3">
-          <span className="caps text-[0.68rem] text-ink-2">Member since</span>
+          <span className="caps text-[0.75rem] text-ink-2">Member since</span>
           <span className="carbon text-[0.82rem]">{monthYear(member.created_at)}</span>
         </div>
       </Coupon>
@@ -69,8 +66,8 @@ function NextDuty({ memberId }: { memberId: string }) {
 
   const when = duty ? relativeDay(duty.event.starts_at) : null
   return (
-    <Coupon aria-label="Next duty">
-      <CouponHead right={<span className="caps text-[0.7rem] text-yellow">Duty wallet</span>}>Next duty</CouponHead>
+    <Coupon aria-label="Next duty" className="relative">
+      <CouponHead right={<span className="carbon text-[0.78rem] !text-yellow">{ticketDate()}</span>}>Next duty</CouponHead>
       <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 px-5 pb-5 pt-4">
         <CouponField label="Service" className="col-span-3">
           {duty ? <span className="text-[1.15rem] font-extrabold [font-stretch:90%]">{EVENT_LABELS[duty.event.kind]}</span> : <span className="text-ink-2/60">—</span>}
@@ -91,7 +88,7 @@ function NextDuty({ memberId }: { memberId: string }) {
             <p className="flex-1 text-[0.95rem] text-ink-2">
               {duty === undefined ? 'Checking the roster…' : "Your duties will be issued here once the executives publish this week's roster."}
             </p>
-            {duty === null && <Stamp label="Awaiting roster" className="shrink-0 text-[0.8rem]" />}
+            {duty === null && <Stamp label="Awaiting roster" className="absolute right-5 top-[4.25rem] text-[0.8rem]" />}
           </>
         )}
       </div>

@@ -102,7 +102,7 @@ export default function FuelForm() {
         </select>
       </Field>
       <Field label="Receipt photo" hint="Optional. Snap the receipt so leadership can see it.">
-        <input className="field-input !py-3 file:mr-3 file:rounded file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-sm file:text-on-navy"
+        <input className="field-input !py-2 text-sm text-ink-2"
           type="file" accept="image/*" capture="environment" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
       </Field>
     </LogFormShell>

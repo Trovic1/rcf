@@ -4,18 +4,18 @@ import type { ReactNode } from 'react'
 export function CouponHead({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-t-[14px] bg-navy px-4 py-2.5 text-on-navy">
-      <div className="caps flex items-center gap-2 text-[0.72rem] text-on-navy-2">{children}</div>
+      <div className="caps flex items-center gap-2 text-[0.75rem] text-on-navy-2">{children}</div>
       {right}
     </div>
   )
 }
 
 /** A field on a coupon: small caps label over a value. */
-export function CouponField({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+export function CouponField({ label, children, className = '', truncate = false }: { label: string; children: ReactNode; className?: string; truncate?: boolean }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <span className="caps text-[0.66rem] text-ink-2">{label}</span>
-      <span className="min-w-0 truncate text-base font-semibold text-ink">{children}</span>
+      <span className="caps text-[0.75rem] text-ink-2">{label}</span>
+      <span className={`min-w-0 text-base font-semibold text-ink ${truncate ? 'truncate' : 'break-words'}`}>{children}</span>
     </div>
   )
 }

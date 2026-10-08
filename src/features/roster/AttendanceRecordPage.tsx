@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import Coupon, { CouponHead } from '../../ui/Coupon'
 import { lagosYearMonth } from '../../ui/format'
 import { monthLabel, monthRange } from '../power/calc'
 import { fetchRosterMembers, type RosterMember } from './api'
+import PeriodSwitcher from '../../ui/PeriodSwitcher'
 import { fetchTally, type TallyRow } from './attendanceApi'
 
 /** Absences and excused per member for a month. */
@@ -37,18 +38,11 @@ export default function AttendanceRecordPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/roster" className="caps flex items-center gap-1.5 px-1 text-[0.75rem] text-ink-2">
+      <Link to="/roster" className="caps flex min-h-11 items-center gap-1.5 self-start px-1 text-[0.75rem] text-ink-2">
         <ArrowLeft aria-hidden="true" size={15} /> Roster
       </Link>
-      <div className="flex items-center justify-between gap-2 px-1">
-        <button aria-label="Previous month" className="grid size-10 place-items-center rounded-md hover:bg-white" onClick={() => step(-1)}>
-          <ChevronLeft aria-hidden="true" size={20} />
-        </button>
-        <h1 className="text-center text-[1.4rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">Attendance · {monthLabel(ym.year, ym.month)}</h1>
-        <button aria-label="Next month" className="grid size-10 place-items-center rounded-md hover:bg-white disabled:opacity-30" disabled={isCurrent} onClick={() => step(1)}>
-          <ChevronRight aria-hidden="true" size={20} />
-        </button>
-      </div>
+      <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">Attendance</h1>
+      <PeriodSwitcher unit="month" label={monthLabel(ym.year, ym.month)} onStep={step} nextDisabled={isCurrent} />
       {error && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{error}</p>}
       <p className="px-1 text-sm text-ink-2">{tally.events} {tally.events === 1 ? 'register' : 'registers'} taken this month.</p>
 
@@ -56,7 +50,7 @@ export default function AttendanceRecordPage() {
         <CouponHead>Record</CouponHead>
         <table className="w-full text-left">
           <thead>
-            <tr className="caps text-[0.66rem] text-ink-2">
+            <tr className="caps text-[0.75rem] text-ink-2">
               <th className="px-4 py-2 font-[inherit]">Member</th>
               <th className="px-2 py-2 text-right font-[inherit]">Absent</th>
               <th className="px-4 py-2 text-right font-[inherit]">Excused</th>

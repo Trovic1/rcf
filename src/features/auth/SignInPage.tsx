@@ -33,8 +33,8 @@ export default function SignInPage() {
       footer={
         <>
           New to the media team?{' '}
-          <Link className="font-semibold text-carbon underline" to="/sign-up">Create your profile</Link>
-          <GetAppLink className="mx-auto mt-3 block w-fit" />
+          <Link className="inline-block whitespace-nowrap py-2 font-semibold text-carbon underline" to="/sign-up">Create your profile</Link>
+          <GetAppLink className="mx-auto mt-1 block w-fit" />
         </>
       }
     >

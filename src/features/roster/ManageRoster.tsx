@@ -12,7 +12,7 @@ import {
 import { northgateWarnings, shuffleWeek, type DraftAssignment } from './shuffle'
 import { addDays, lagosInstant, weekEvents } from './weeks'
 
-const selectCls = 'field-input !min-h-10 !w-auto !py-0 !text-sm'
+const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 
 /** Executive tools for a week: create from a shuffle, edit units and Northgate, set the meeting time, publish. */
 export default function ManageRoster({ weekStart, data, members, onChange }: {
@@ -114,7 +114,7 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
                   <input type="checkbox" aria-label={`Northgate: ${m.full_name}`} className="size-5 accent-[var(--color-navy)]"
                     checked={a.northgate} disabled={busy}
                     onChange={(e) => void run(() => updateAssignment(weekStart, m.id, { northgate: e.target.checked }))} />
-                  <span className="caps text-[0.65rem] text-ink-2">NG</span>
+                  <span className="caps text-[0.75rem] text-ink-2">NG</span>
                 </label>
               </li>
             )
@@ -129,7 +129,7 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
           <>
             <Perforation />
             <div className="flex flex-col gap-2 px-4 py-3">
-              <p className="caps text-[0.66rem] text-ink-2">Not on this week yet</p>
+              <p className="caps text-[0.75rem] text-ink-2">Not on this week yet</p>
               {late.map((m) => (
                 <button key={m.id} className="btn btn-ghost btn-sm justify-start" disabled={busy}
                   onClick={() => void run(() => addAssignment(weekStart, placeLateMember(m)))}>
@@ -160,7 +160,7 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
           <Shuffle aria-hidden="true" size={15} /> Reshuffle
         </button>
         {published ? (
-          <button className="btn btn-ghost btn-sm text-void [box-shadow:inset_0_0_0_2px_var(--color-void)]" disabled={busy}
+          <button className="btn btn-ghost btn-sm !text-void" disabled={busy}
             onClick={() => window.confirm('Delete this week\'s roster? Everyone will lose it.') && void run(() => deleteWeek(weekStart))}>
             <Trash2 aria-hidden="true" size={15} /> Delete week
           </button>

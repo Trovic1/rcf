@@ -31,13 +31,13 @@ export default function UpdateBanner() {
   if (later || !release || !isNewer(release, BUILD_NUMBER)) return null
   return (
     <div role="status" className="bg-yellow text-navy">
-      <div className="mx-auto flex max-w-xl items-center gap-3 px-5 py-2.5">
+      <div className="mx-auto flex max-w-xl items-center gap-3 px-5 py-1.5">
         <p className="min-w-0 flex-1 text-[0.9rem] font-semibold leading-snug">
           New version of OC-HUB
           {release.notes && <span className="block truncate text-[0.8rem] font-normal">{release.notes}</span>}
         </p>
-        <button className="caps h-9 shrink-0 px-1 text-[0.68rem]" onClick={() => setLater(true)}>Later</button>
-        <a href={release.url} className="caps flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-navy px-3 text-[0.7rem] text-yellow">
+        <button className="caps h-11 shrink-0 px-3 text-[0.75rem]" onClick={() => setLater(true)}>Later</button>
+        <a href={release.url} className="caps flex h-11 shrink-0 items-center gap-1.5 rounded-md bg-navy px-3 text-[0.75rem] text-yellow">
           <Download aria-hidden="true" size={14} strokeWidth={2.5} /> Download {release.versionName}
         </a>
       </div>

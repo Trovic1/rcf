@@ -7,7 +7,7 @@ import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import { fetchRules, updateRule, type ReminderRule } from './remindersApi'
 import { EVENT_LABELS, type EventKind } from './types'
 
-const selectCls = 'field-input !min-h-10 !w-auto !py-0 !text-sm'
+const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 
 /** When each reminder goes out. Executives and admins edit; everyone can test their phone. */
 export default function RemindersPage() {
@@ -40,7 +40,7 @@ export default function RemindersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/roster" className="caps flex items-center gap-1.5 px-1 text-[0.75rem] text-ink-2">
+      <Link to="/roster" className="caps flex min-h-11 items-center gap-1.5 self-start px-1 text-[0.75rem] text-ink-2">
         <ArrowLeft aria-hidden="true" size={15} /> Roster
       </Link>
       <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">Reminders</h1>
@@ -61,7 +61,7 @@ export default function RemindersPage() {
                   <legend className="sr-only">{label} reminder</legend>
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-semibold">{label}</p>
-                    <label className="caps flex items-center gap-2 text-[0.7rem] text-ink-2">
+                    <label className="caps flex items-center gap-2 text-[0.75rem] text-ink-2">
                       <input type="checkbox" className="size-5 accent-[var(--color-navy)]" checked={r.enabled} disabled={!canEdit}
                         onChange={(e) => void change(r.event_kind, { enabled: e.target.checked })} />
                       On

@@ -12,7 +12,7 @@ export default function Field({ label, error, hint, children }: {
   const note = error ?? hint
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="caps text-[0.7rem] text-ink-2">{label}</label>
+      <label htmlFor={id} className="caps text-[0.75rem] text-ink-2">{label}</label>
       {cloneElement(children, { id, 'aria-describedby': note ? noteId : undefined })}
       {note && (
         <span id={noteId} className={error ? 'text-sm font-medium text-void' : 'text-sm text-ink-2'}>{note}</span>

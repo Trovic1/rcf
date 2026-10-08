@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { BellRing, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, MessageCircle } from 'lucide-react'
+import { BellRing, CalendarDays, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { shareText } from '../../lib/share'
 import { UNITS, UNIT_LABELS, placementLabel } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
+import PeriodSwitcher from '../../ui/PeriodSwitcher'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
 import { fetchRosterMembers, fetchWeek, type RosterMember, type WeekData } from './api'
@@ -67,24 +68,16 @@ export default function RosterPage() {
     <div className="flex flex-col gap-5">
       <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">Roster</h1>
 
-      <div className="flex items-center justify-between gap-2">
-        <button aria-label="Previous week" className="grid size-10 place-items-center rounded-md hover:bg-white" onClick={() => setWeekStart((w) => addDays(w, -7))}>
-          <ChevronLeft aria-hidden="true" size={20} />
-        </button>
-        <p className="carbon text-[0.9rem]">{weekLabel(weekStart)}</p>
-        <button aria-label="Next week" className="grid size-10 place-items-center rounded-md hover:bg-white" onClick={() => setWeekStart((w) => addDays(w, 7))}>
-          <ChevronRight aria-hidden="true" size={20} />
-        </button>
-      </div>
+      <PeriodSwitcher unit="week" label={weekLabel(weekStart)} onStep={(d) => setWeekStart((w) => addDays(w, d * 7))} />
 
       {error && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{error}</p>}
 
       {!loading && !visible && (
         <Coupon>
           <CouponHead><CalendarDays aria-hidden="true" size={14} strokeWidth={2.5} /> This week</CouponHead>
-          <div className="flex items-center justify-between gap-4 px-5 py-5">
+          <div className="flex flex-col gap-3 px-5 py-5">
             <p className="text-[0.95rem] text-ink-2">This week's roster hasn't been published yet. Check back soon.</p>
-            <Stamp label="Awaiting" className="shrink-0 text-[0.8rem]" />
+            <Stamp label="Awaiting" className="self-end text-[0.8rem]" />
           </div>
         </Coupon>
       )}
@@ -92,11 +85,11 @@ export default function RosterPage() {
       {visible && (
         <>
           <Coupon as="section" aria-label="My post">
-            <CouponHead right={!published ? <span className="caps text-[0.7rem] text-yellow">Draft</span> : undefined}>My post</CouponHead>
+            <CouponHead right={!published ? <span className="caps text-[0.75rem] text-yellow">Draft</span> : undefined}>My post</CouponHead>
             <div className="flex items-center justify-between gap-3 px-5 pb-4 pt-4">
               {mine ? (
                 <div className="min-w-0">
-                  {mine.northgate && <p className="caps text-[0.7rem] text-carbon">Northgate on Sunday, then</p>}
+                  {mine.northgate && <p className="caps text-[0.75rem] text-carbon">Northgate on Sunday, then</p>}
                   <p className="text-[1.6rem] font-extrabold leading-tight [font-stretch:90%]">
                     {mine.unit ? UNIT_LABELS[mine.unit] : 'Any unit'}
                   </p>
@@ -116,7 +109,7 @@ export default function RosterPage() {
 
           <Coupon as="section" aria-label="Team">
             <CouponHead right={
-              <button className="caps flex items-center gap-1 text-[0.7rem] text-yellow"
+              <button className="caps flex items-center gap-1 text-[0.75rem] text-yellow"
                 onClick={() => void shareText(rosterWhatsapp(weekStart, data.assignments, names, data.events))}>
                 <MessageCircle aria-hidden="true" size={13} /> Share
               </button>

@@ -48,7 +48,7 @@ test('organizer sees four tabs and no Admin', () => {
 
 test('organizer visiting /admin is sent home', () => {
   renderWith({ member: member() }, '/admin')
-  expect(screen.getByRole('heading', { name: /Welcome, Ada/ })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /Home, Ada/ })).toBeInTheDocument()
 })
 
 test('executive does not see the Admin tab', () => {

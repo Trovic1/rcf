@@ -61,7 +61,7 @@ export default function ComposeAnnouncement() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/announcements" className="caps flex items-center gap-1.5 px-1 text-[0.75rem] text-ink-2">
+      <Link to="/announcements" className="caps flex min-h-11 items-center gap-1.5 self-start px-1 text-[0.75rem] text-ink-2">
         <ArrowLeft aria-hidden="true" size={15} /> Announcements
       </Link>
       <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">New announcement</h1>
@@ -77,7 +77,7 @@ export default function ComposeAnnouncement() {
             </Field>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="caps mb-1.5 text-[0.7rem] text-ink-2">Send to</legend>
+              <legend className="caps mb-1.5 text-[0.75rem] text-ink-2">Send to</legend>
               <label className="flex items-center gap-2"><input type="radio" name="audience" className={radio} checked={audience === 'everyone'} onChange={() => setAudience('everyone')} /> Everyone</label>
               <label className="flex items-center gap-2"><input type="radio" name="audience" className={radio} checked={audience === 'units'} onChange={() => setAudience('units')} /> Chosen units</label>
               {audience === 'units' && (
@@ -93,7 +93,7 @@ export default function ComposeAnnouncement() {
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="caps mb-1.5 text-[0.7rem] text-ink-2">When</legend>
+              <legend className="caps mb-1.5 text-[0.75rem] text-ink-2">When</legend>
               <label className="flex items-center gap-2"><input type="radio" name="timing" className={radio} checked={timing === 'now'} onChange={() => setTiming('now')} /> Now</label>
               <label className="flex items-center gap-2"><input type="radio" name="timing" className={radio} checked={timing === 'later'} onChange={() => setTiming('later')} /> Schedule</label>
               {timing === 'later' && (

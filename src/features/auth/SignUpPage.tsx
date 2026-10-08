@@ -43,7 +43,7 @@ export default function SignUpPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link className="font-semibold text-carbon underline" to="/">Sign in</Link>
+          <Link className="inline-block whitespace-nowrap py-2 font-semibold text-carbon underline" to="/">Sign in</Link>
         </>
       }
     >

@@ -73,7 +73,7 @@ export default function ObsPage() {
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between gap-3 px-1">
         <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">OBS</h1>
-        <span className={`caps pb-1 text-[0.72rem] ${live ? 'text-ok' : s.status === 'reconnecting' ? 'text-carbon' : 'text-ink-2'}`}>{STATUS_LABEL[s.status]}</span>
+        <span className={`caps pb-1 text-[0.75rem] ${live ? 'text-ok' : s.status === 'reconnecting' ? 'text-carbon' : 'text-ink-2'}`}>{STATUS_LABEL[s.status]}</span>
       </div>
 
       {(s.error || actionError) && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{actionError ?? s.error}</p>}
@@ -100,7 +100,7 @@ export default function ObsPage() {
         <>
           <Coupon as="section" aria-label="Live status">
             <CouponHead right={
-              <button className="caps flex items-center gap-1 text-[0.7rem] text-on-navy-2 hover:text-on-navy" onClick={() => obs.disconnect()}>
+              <button className="caps -my-2.5 flex min-h-11 items-center gap-1 text-[0.75rem] text-on-navy-2 hover:text-on-navy" onClick={() => obs.disconnect()}>
                 <Unplug aria-hidden="true" size={13} /> Disconnect
               </button>
             }>
@@ -108,7 +108,7 @@ export default function ObsPage() {
             </CouponHead>
             <div className="flex items-center justify-between gap-4 px-5 pb-4 pt-4">
               <div>
-                <p className="caps text-[0.66rem] text-ink-2">Stream</p>
+                <p className="caps text-[0.75rem] text-ink-2">Stream</p>
                 <p className={`carbon text-[2.2rem] leading-none ${s.streaming.active ? '!text-void' : ''}`}>
                   {s.streaming.active && s.streaming.startedAt ? timecode(now - s.streaming.startedAt) : '00:00'}
                 </p>
@@ -169,7 +169,7 @@ export default function ObsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="flex items-baseline justify-between gap-2">
                       <span className="truncate font-semibold">{input.name}</span>
-                      {input.muted && <span className="caps shrink-0 text-[0.65rem] text-void">Muted</span>}
+                      {input.muted && <span className="caps shrink-0 text-[0.75rem] text-void">Muted</span>}
                     </p>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-stock" aria-hidden="true">
                       <div

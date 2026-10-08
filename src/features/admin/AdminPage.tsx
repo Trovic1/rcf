@@ -9,7 +9,7 @@ import UnitRibbon from '../../ui/UnitRibbon'
 import { listMembers, updateMember, type MemberPatch } from './api'
 import GeneratorSettings from './GeneratorSettings'
 
-const selectCls = 'field-input !min-h-10 !w-auto !py-0 !text-sm'
+const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 
 export default function AdminPage() {
   const { member: me } = useAuth()
@@ -131,31 +131,34 @@ export default function AdminPage() {
                 {deactivated && <Stamp label="Void" tone="void" className="text-sm" />}
                 {!deactivated && justApproved.has(x.id) && <Stamp label="Approved" tone="ok" press className="text-sm" />}
               </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-dashed border-rule px-5 py-3">
-                {x.level === FIXED_UNIT_LEVEL ? (
-                  <select aria-label={`Unit for ${x.full_name}`} className={selectCls} value={x.unit ?? 'sound'} disabled={busy}
-                    onChange={(e) => void change(x, { unit: e.target.value as Unit })}>
-                    {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
-                  </select>
-                ) : (
-                  <UnitRibbon unit={null} level={x.level} />
-                )}
-                <span className="carbon text-[0.8rem]">{x.level}L</span>
-                {!isMe && x.status === 'approved' && (
-                  <select aria-label={`Role for ${x.full_name}`} className={selectCls} value={x.role} disabled={busy}
-                    onChange={(e) => changeRole(x, e.target.value as MemberRole)}>
-                    {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                  </select>
-                )}
-                <span className="flex-1" />
-                {!isMe && (
-                  x.status === 'approved' ? (
-                    <button aria-label={`Deactivate ${x.full_name}`} className="btn btn-sm text-void [box-shadow:inset_0_0_0_2px_var(--color-void)]" disabled={busy}
-                      onClick={() => void change(x, { status: 'deactivated' }, `Deactivate ${x.full_name}? They will lose access.`)}>Deactivate</button>
+              <div className="flex flex-col gap-2 border-t border-dashed border-rule px-5 py-3">
+                <div className="flex items-center gap-2">
+                  {x.level === FIXED_UNIT_LEVEL ? (
+                    <select aria-label={`Unit for ${x.full_name}`} className={selectCls} value={x.unit ?? 'sound'} disabled={busy}
+                      onChange={(e) => void change(x, { unit: e.target.value as Unit })}>
+                      {UNITS.map((u) => <option key={u} value={u}>{UNIT_LABELS[u]}</option>)}
+                    </select>
                   ) : (
-                    <button aria-label={`Reactivate ${x.full_name}`} className="btn btn-navy btn-sm" disabled={busy}
-                      onClick={() => void change(x, { status: 'approved' })}>Reactivate</button>
-                  )
+                    <UnitRibbon unit={null} level={x.level} />
+                  )}
+                  <span className="carbon text-[0.8rem]">{x.level}L</span>
+                </div>
+                {!isMe && (
+                  <div className="flex items-center gap-2">
+                    {x.status === 'approved' && (
+                      <select aria-label={`Role for ${x.full_name}`} className={`${selectCls} flex-1`} value={x.role} disabled={busy}
+                        onChange={(e) => changeRole(x, e.target.value as MemberRole)}>
+                        {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                      </select>
+                    )}
+                    {x.status === 'approved' ? (
+                      <button aria-label={`Deactivate ${x.full_name}`} className="btn btn-ghost btn-sm ml-auto !text-void" disabled={busy}
+                        onClick={() => void change(x, { status: 'deactivated' }, `Deactivate ${x.full_name}? They will lose access.`)}>Deactivate</button>
+                    ) : (
+                      <button aria-label={`Reactivate ${x.full_name}`} className="btn btn-navy btn-sm ml-auto" disabled={busy}
+                        onClick={() => void change(x, { status: 'approved' })}>Reactivate</button>
+                    )}
+                  </div>
                 )}
               </div>
             </Coupon>

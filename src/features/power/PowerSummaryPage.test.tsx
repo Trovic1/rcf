@@ -44,3 +44,10 @@ test('cannot go past the current month', async () => {
   await screen.findByRole('region', { name: 'Totals' })
   expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled()
 })
+
+test('fuel litres and fuel cost each get their own field', async () => {
+  render(<MemoryRouter><PowerSummaryPage /></MemoryRouter>)
+  const totals = await screen.findByRole('region', { name: 'Totals' })
+  expect(within(totals).getByText('Fuel cost').nextElementSibling).toHaveTextContent('₦24,000')
+  expect(within(totals).getByText('Fuel').nextElementSibling).toHaveTextContent('20 L')
+})

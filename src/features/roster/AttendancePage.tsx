@@ -79,7 +79,7 @@ export default function AttendancePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/roster" className="caps flex items-center gap-1.5 px-1 text-[0.75rem] text-ink-2">
+      <Link to="/roster" className="caps flex min-h-11 items-center gap-1.5 self-start px-1 text-[0.75rem] text-ink-2">
         <ArrowLeft aria-hidden="true" size={15} /> Roster
       </Link>
       <div className="flex items-end justify-between gap-3 px-1">
@@ -112,7 +112,7 @@ export default function AttendancePage() {
                   <div className="grid grid-cols-3 overflow-hidden rounded-md border-2 border-rule">
                     {OPTIONS.map((o) => (
                       <label key={o.value}
-                        className={`caps flex h-10 cursor-pointer items-center justify-center text-[0.7rem] has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-yellow ${current === o.value ? o.on : 'bg-white text-ink-2'}`}>
+                        className={`caps flex h-11 cursor-pointer items-center justify-center text-[0.75rem] has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-yellow ${current === o.value ? o.on : 'bg-white text-ink-2'}`}>
                         <input type="radio" name={`att-${m.id}`} value={o.value} checked={current === o.value} className="sr-only"
                           onChange={() => setStatus((s) => ({ ...s, [m.id]: o.value }))} />
                         {o.label}
@@ -120,7 +120,7 @@ export default function AttendancePage() {
                     ))}
                   </div>
                   {current === 'excused' && (
-                    <input aria-label={`Reason for ${m.full_name}`} className="field-input !min-h-10 !text-sm" maxLength={200}
+                    <input aria-label={`Reason for ${m.full_name}`} className="field-input !min-h-11 !text-sm" maxLength={200}
                       placeholder="Reason" value={notes[m.id] ?? ''} onChange={(e) => setNotes((n) => ({ ...n, [m.id]: e.target.value }))} />
                   )}
                 </fieldset>

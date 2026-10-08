@@ -31,7 +31,7 @@ export default function AppShell() {
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between px-5">
           <Wordmark className="h-7 w-auto" />
           <button
-            className="caps flex h-10 items-center gap-2 rounded-md px-2 text-[0.72rem] text-on-navy-2 hover:text-on-navy"
+            className="caps flex h-11 items-center gap-2 rounded-md px-2 text-[0.75rem] text-on-navy-2 hover:text-on-navy"
             onClick={() => void signOut()}
           >
             <LogOut aria-hidden="true" size={16} strokeWidth={2.25} />
@@ -60,7 +60,7 @@ export default function AppShell() {
                   <>
                     {isActive && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-[3px] bg-yellow" />}
                     <Icon aria-hidden="true" size={21} strokeWidth={isActive ? 2.5 : 2} />
-                    <span className="caps text-[0.66rem]">{label}</span>
+                    <span className="caps text-[0.75rem]">{label}</span>
                   </>
                 )}
               </NavLink>
