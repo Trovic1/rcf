@@ -95,7 +95,7 @@ export default function AttendancePage() {
       {error && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{error}</p>}
 
       <Coupon as="section" aria-label="Register">
-        <CouponHead right={<span className="carbon text-[0.72rem] text-yellow">{missed} ABSENT</span>}>
+        <CouponHead right={<span className="carbon text-[0.75rem] text-yellow">{missed} ABSENT</span>}>
           <ClipboardCheck aria-hidden="true" size={14} strokeWidth={2.5} /> Register
         </CouponHead>
         <ul className="divide-y divide-dashed divide-rule">
@@ -107,7 +107,7 @@ export default function AttendancePage() {
                   <legend className="sr-only">{m.full_name}</legend>
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="truncate font-semibold">{m.full_name}</p>
-                    <span className="carbon shrink-0 text-[0.72rem]">{northgate.has(m.id) ? 'NORTHGATE · ' : ''}{m.level}L</span>
+                    <span className="carbon shrink-0 text-[0.75rem]">{northgate.has(m.id) ? 'NORTHGATE · ' : ''}{m.level}L</span>
                   </div>
                   <div className="grid grid-cols-3 overflow-hidden rounded-md border-2 border-rule">
                     {OPTIONS.map((o) => (

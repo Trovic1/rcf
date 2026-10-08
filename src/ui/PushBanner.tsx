@@ -31,7 +31,7 @@ export default function PushBanner() {
           <p className="font-extrabold leading-snug [font-stretch:90%]">{note.title}</p>
           <p className="text-[0.92rem] text-ink-2">{note.body}</p>
         </div>
-        <button aria-label="Dismiss notification" className="grid size-8 shrink-0 place-items-center rounded-md text-ink-2" onClick={() => setNote(null)}>
+        <button aria-label="Dismiss notification" className="-m-1.5 grid size-11 shrink-0 place-items-center rounded-md text-ink-2" onClick={() => setNote(null)}>
           <X aria-hidden="true" size={16} />
         </button>
       </div>

@@ -119,7 +119,7 @@ export default function PowerPage() {
       <Coupon as="section" aria-label="Generator">
         <CouponHead
           right={
-            <span className={`carbon text-[0.7rem] ${p.service.overdue ? 'text-void' : 'text-yellow'}`}>
+            <span className={`carbon text-[0.75rem] ${p.service.overdue ? 'text-void' : 'text-yellow'}`}>
               {p.service.overdue ? `SERVICE OVERDUE ${formatHours(-p.service.dueIn)} H` : `SERVICE IN ${formatHours(p.service.dueIn)} H`}
             </span>
           }

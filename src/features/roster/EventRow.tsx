@@ -53,7 +53,7 @@ export default function EventRow({ event, memberId, isExec, unavailable, onChang
         <div className="flex items-center gap-3">
           {isExec && (
             <Link to={`/roster/attendance/${event.id}`} aria-label={`Register for ${EVENT_LABELS[event.kind]}`}
-              className="caps flex h-9 items-center gap-1 rounded-md px-2 text-[0.75rem] text-carbon hover:bg-carbon-wash">
+              className="caps flex h-11 items-center gap-1 rounded-md px-2 text-[0.75rem] text-carbon hover:bg-carbon-wash">
               <ClipboardCheck aria-hidden="true" size={15} /> Register
             </Link>
           )}

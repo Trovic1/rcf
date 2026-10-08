@@ -67,7 +67,7 @@ export default function AnnouncementsPage() {
           <div className="relative flex flex-col gap-2 px-5 pb-4 pt-4">
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-[1.15rem] font-extrabold leading-snug [font-stretch:90%]">{a.title}</h2>
-              {a.sent_at ? <Stamp label="Sent" tone="ok" className="shrink-0 text-[0.7rem]" /> : <Stamp label="Scheduled" className="shrink-0 text-[0.7rem]" />}
+              {a.sent_at ? <Stamp label="Sent" tone="ok" className="shrink-0 text-[0.75rem]" /> : <Stamp label="Scheduled" className="shrink-0 text-[0.75rem]" />}
             </div>
             <p className="whitespace-pre-line text-[0.95rem]">{a.body}</p>
           </div>

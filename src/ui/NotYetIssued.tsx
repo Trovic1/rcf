@@ -13,7 +13,7 @@ export default function NotYetIssued({ title, icon: Icon, stage, items }: {
     <div className="flex flex-col gap-5">
       <h1 className="px-1 text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">{title}</h1>
       <Coupon>
-        <CouponHead right={<span className="carbon text-[0.72rem] text-yellow">STAGE {stage}</span>}>
+        <CouponHead right={<span className="carbon text-[0.75rem] text-yellow">STAGE {stage}</span>}>
           <Icon aria-hidden="true" size={14} strokeWidth={2.5} /> {title}
         </CouponHead>
         <div className="px-5 pb-5 pt-4">

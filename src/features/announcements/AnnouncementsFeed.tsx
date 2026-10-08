@@ -37,7 +37,7 @@ export default function AnnouncementsFeed() {
     <Coupon as="section" aria-label="Announcements">
       <CouponHead right={<Link to="/announcements" className="caps -my-2.5 inline-flex min-h-11 items-center text-[0.75rem] text-yellow underline">All</Link>}>
         <Megaphone aria-hidden="true" size={14} strokeWidth={2.5} /> Announcements
-        {unread > 0 && <span className="carbon rounded bg-yellow px-1.5 text-[0.68rem] !text-navy">{unread}</span>}
+        {unread > 0 && <span className="carbon rounded bg-yellow px-1.5 text-[0.75rem] !text-navy">{unread}</span>}
       </CouponHead>
       {items === null ? (
         <p className="px-5 py-4 text-sm text-ink-2">Loading…</p>
@@ -52,7 +52,7 @@ export default function AnnouncementsFeed() {
                   <span className={`truncate ${read.has(a.id) ? 'font-semibold' : 'font-extrabold'}`}>{a.title}</span>
                   {!read.has(a.id) && <span className="tabcap caps shrink-0 bg-yellow text-navy">New</span>}
                 </span>
-                <span className="carbon text-[0.72rem]">{whenLabel(a)}</span>
+                <span className="carbon text-[0.75rem]">{whenLabel(a)}</span>
                 {open === a.id && <span className="whitespace-pre-line pt-1 text-[0.95rem] text-ink">{a.body}</span>}
               </button>
             </li>

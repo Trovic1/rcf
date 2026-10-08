@@ -109,7 +109,7 @@ export default function RosterPage() {
 
           <Coupon as="section" aria-label="Team">
             <CouponHead right={
-              <button className="caps flex items-center gap-1 text-[0.75rem] text-yellow"
+              <button className="caps -my-2.5 flex min-h-11 items-center gap-1 text-[0.75rem] text-yellow"
                 onClick={() => void shareText(rosterWhatsapp(weekStart, data.assignments, names, data.events))}>
                 <MessageCircle aria-hidden="true" size={13} /> Share
               </button>
