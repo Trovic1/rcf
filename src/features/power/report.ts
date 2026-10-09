@@ -50,7 +50,7 @@ export async function buildPowerPdf(log: PowerLog, summary: MonthSummary, servic
   doc.setFontSize(9.5)
   const who = (id: string) => names[id] ?? 'Member'
   const entries = [
-    ...log.runs.map((r) => ({ at: r.started_at, text: `Generator ${lagosTime(r.started_at)}${r.stopped_at ? `–${lagosTime(r.stopped_at)}` : ' (running)'} · ${who(r.started_by)}`, value: `${formatHours(runHours(r))} h` })),
+    ...log.runs.map((r) => ({ at: r.started_at, text: `Generator ${lagosTime(r.started_at)}${r.stopped_at ? `–${lagosTime(r.stopped_at)}` : ' (running)'} · ${r.reason ? `${r.reason} · ` : ''}${who(r.started_by)}`, value: `${formatHours(runHours(r))} h` })),
     ...log.fuel.map((f) => ({ at: f.purchased_at, text: `Fuel ${Number(f.litres)} L · bought by ${who(f.bought_by)}`, value: formatNaira(Number(f.cost_naira)) })),
     ...log.maintenance.map((m) => ({ at: m.done_at, text: `${MAINTENANCE_LABELS[m.kind]} · ${who(m.created_by)}${m.notes ? ` · ${m.notes}` : ''}`, value: formatNaira(Number(m.cost_naira)) })),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))

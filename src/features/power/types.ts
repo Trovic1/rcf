@@ -6,6 +6,8 @@ export interface GeneratorRun {
   started_by: string
   stopped_by: string | null
   notes: string | null
+  /** Why it was put on (Service, Rehearsal, …); older runs have none. */
+  reason?: string | null
   created_at: string
 }
 

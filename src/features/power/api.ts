@@ -107,7 +107,7 @@ export async function executeOp(op: QueuedOp, signedIn: string): Promise<void> {
   let result
   switch (op.kind) {
     case 'start_run':
-      result = await supabase.from('generator_runs').insert({ client_id: op.id, started_at: p.started_at, started_by: memberId })
+      result = await supabase.from('generator_runs').insert({ client_id: op.id, started_at: p.started_at, started_by: memberId, reason: (p.reason as string | undefined) ?? null })
       break
     case 'stop_run': {
       result = await supabase.from('generator_runs')

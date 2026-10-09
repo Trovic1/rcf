@@ -82,13 +82,13 @@ export function usePower(memberId: string) {
     }
   }, [memberId])
 
-  const startRun = useCallback(async () => {
+  const startRun = useCallback(async (reason: string) => {
     const now = new Date().toISOString()
-    const op: QueuedOp = { id: crypto.randomUUID(), kind: 'start_run', payload: { started_at: now }, queuedAt: now }
+    const op: QueuedOp = { id: crypto.randomUUID(), kind: 'start_run', payload: { started_at: now, reason }, queuedAt: now }
     try {
       const outcome = await submit(op)
       const local: GeneratorRun = {
-        id: op.id, client_id: op.id, started_at: now, stopped_at: null, started_by: memberId, stopped_by: null, notes: null, created_at: now,
+        id: op.id, client_id: op.id, started_at: now, stopped_at: null, started_by: memberId, stopped_by: null, notes: null, reason, created_at: now,
       }
       setOpenRun(local)
       if (outcome === 'saved') void refresh()

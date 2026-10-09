@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { CheckCircle2, CloudOff, Fuel, Play, Square, Trash2, Wrench, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
+import Field from '../../ui/Field'
 import Stamp from '../../ui/Stamp'
 import { elapsed, lagosDayKey, lagosTime, ticketDate } from '../../ui/format'
 import { canLogPower, deleteEntry, fetchOnPowerDuty } from './api'
@@ -19,6 +20,8 @@ function useNow(intervalMs: number) {
   }, [intervalMs])
   return now
 }
+
+const RUN_REASONS = ['Service', 'Rehearsal', 'Meeting', 'Programme', 'Testing']
 
 interface Entry {
   key: string
@@ -39,7 +42,7 @@ function timeline(log: PowerLog, names: Record<string, string>): Entry[] {
     ...log.runs.map((r) => ({
       key: `r${r.id}`, table: 'generator_runs' as const, id: r.id, at: r.started_at, icon: Zap,
       title: r.stopped_at ? 'Generator run' : 'Generator running',
-      meta: `${lagosTime(r.started_at)}${r.stopped_at ? `–${lagosTime(r.stopped_at)}` : ''} · ${who(r.started_by)}`,
+      meta: `${lagosTime(r.started_at)}${r.stopped_at ? `–${lagosTime(r.stopped_at)}` : ''} · ${r.reason ? `${r.reason} · ` : ''}${who(r.started_by)}`,
       value: `${formatHours(runHours(r))} h`, owner: r.started_by, createdAt: r.created_at,
     })),
     ...log.fuel.map((f) => ({
@@ -72,8 +75,16 @@ export default function PowerPage() {
   const entries = timeline(p.log, p.names)
   const days = [...new Set(entries.map((e) => lagosDayKey(e.at)))]
 
+  // starting asks why it is going on, so the log says what the fuel was used for
+  const [askingWhy, setAskingWhy] = useState(false)
+  const [reason, setReason] = useState('')
+
   async function onStart() {
-    await p.startRun()
+    const why = reason.trim()
+    if (why.length < 2) return
+    setAskingWhy(false)
+    setReason('')
+    await p.startRun(why)
     setJustStarted(true)
   }
 
@@ -135,6 +146,7 @@ export default function PowerPage() {
               <p className="mt-2 truncate text-sm text-ink-2">
                 Started by {p.names[p.openRun.started_by] ?? 'you'} at {lagosTime(p.openRun.started_at)}
               </p>
+              {p.openRun.reason && <p className="mt-0.5 truncate text-sm font-semibold text-ink">For {p.openRun.reason}</p>}
             </div>
           ) : (
             <div className="min-w-0">
@@ -157,8 +169,31 @@ export default function PowerPage() {
                 <button data-offline-ok className="btn btn-navy w-full" disabled={p.busy} onClick={() => void onStop()}>
                   <Square aria-hidden="true" size={16} strokeWidth={3} /> Stop generator
                 </button>
+              ) : askingWhy ? (
+                <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void onStart() }}>
+                  <p className="font-bold [font-stretch:90%]">Why is it going on?</p>
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Common reasons">
+                    {RUN_REASONS.map((r) => (
+                      <button key={r} type="button" data-offline-ok aria-pressed={reason === r}
+                        className={`caps min-h-11 rounded-full px-4 text-[0.8rem] ${reason === r ? 'bg-navy text-yellow' : 'bg-stock text-navy'}`}
+                        onClick={() => setReason(r)}>
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                  <Field label="Or type the reason">
+                    <input className="field-input" maxLength={120} placeholder="e.g. Wedding programme"
+                      value={RUN_REASONS.includes(reason) ? '' : reason} onChange={(e) => setReason(e.target.value)} />
+                  </Field>
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <button data-offline-ok className="btn btn-primary" disabled={p.busy || reason.trim().length < 2}>
+                      <Play aria-hidden="true" size={16} strokeWidth={3} /> Start generator now
+                    </button>
+                    <button type="button" data-offline-ok className="btn btn-ghost" onClick={() => { setAskingWhy(false); setReason('') }}>Cancel</button>
+                  </div>
+                </form>
               ) : (
-                <button data-offline-ok className="btn btn-primary w-full" disabled={p.busy || p.loading} onClick={() => void onStart()}>
+                <button data-offline-ok className="btn btn-primary w-full" disabled={p.busy || p.loading} onClick={() => setAskingWhy(true)}>
                   <Play aria-hidden="true" size={16} strokeWidth={3} /> Start generator
                 </button>
               )}

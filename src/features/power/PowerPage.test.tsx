@@ -57,6 +57,12 @@ function setup(me: Member, opts: { open?: GeneratorRun | null; onDuty?: boolean 
 
 beforeEach(() => vi.spyOn(window, 'confirm').mockReturnValue(true))
 
+async function startFor(reason: string) {
+  await userEvent.click(await screen.findByRole('button', { name: 'Start generator' }))
+  await userEvent.click(screen.getByRole('button', { name: reason }))
+  await userEvent.click(screen.getByRole('button', { name: 'Start generator now' }))
+}
+
 test('members who cannot log see the log read-only', async () => {
   setup(member({ unit: null, level: 200 }))
   expect(await screen.findByText(/Only admins and the Power unit can log/)).toBeInTheDocument()
@@ -65,9 +71,9 @@ test('members who cannot log see the log read-only', async () => {
 
 test('a Power member starts the generator', async () => {
   setup(member({}))
-  const start = await screen.findByRole('button', { name: 'Start generator' })
+  await screen.findByRole('button', { name: 'Start generator' })
   vi.mocked(api.fetchOpenRun).mockResolvedValue({ ...openRun, started_by: 'me' }) // what the server returns after the start
-  await userEvent.click(start)
+  await startFor('Service')
   expect(api.executeOp).toHaveBeenCalledWith(expect.objectContaining({ kind: 'start_run' }), 'me')
   expect(await screen.findByRole('button', { name: 'Stop generator' })).toBeInTheDocument()
 })
@@ -84,7 +90,7 @@ test('stopping asks first and names who started it', async () => {
 test('without internet the start is kept on the phone', async () => {
   setup(member({}))
   vi.mocked(api.executeOp).mockRejectedValue(new QueueError('network', 'No internet connection.'))
-  await userEvent.click(await screen.findByRole('button', { name: 'Start generator' }))
+  await startFor('Service')
   expect(await screen.findByText(/1 entry waiting to sync/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Stop generator' })).toBeInTheDocument()
 })
@@ -92,7 +98,7 @@ test('without internet the start is kept on the phone', async () => {
 test('a rejected start shows why', async () => {
   setup(member({}))
   vi.mocked(api.executeOp).mockRejectedValue(new QueueError('rejected', 'The generator is already running.'))
-  await userEvent.click(await screen.findByRole('button', { name: 'Start generator' }))
+  await startFor('Service')
   expect(await screen.findByRole('alert')).toHaveTextContent('The generator is already running.')
 })
 
@@ -108,4 +114,28 @@ test('shows this month\'s totals and the timeline', async () => {
 test('whoever is on Power duty this week can log', async () => {
   setup(member({ unit: null, level: 200 }), { onDuty: true })
   expect(await screen.findByRole('button', { name: 'Start generator' })).toBeInTheDocument()
+})
+
+test('starting asks why: a quick pick, saved with the run', async () => {
+  setup(member({}))
+  await userEvent.click(await screen.findByRole('button', { name: 'Start generator' }))
+  const go = screen.getByRole('button', { name: 'Start generator now' })
+  expect(go).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: 'Rehearsal' }))
+  await userEvent.click(go)
+  expect(api.executeOp).toHaveBeenCalledWith(expect.objectContaining({ kind: 'start_run', payload: expect.objectContaining({ reason: 'Rehearsal' }) }), 'me')
+})
+
+test('any other reason can be typed', async () => {
+  setup(member({}))
+  await userEvent.click(await screen.findByRole('button', { name: 'Start generator' }))
+  await userEvent.type(screen.getByLabelText('Or type the reason'), 'Wedding programme')
+  await userEvent.click(screen.getByRole('button', { name: 'Start generator now' }))
+  expect(api.executeOp).toHaveBeenCalledWith(expect.objectContaining({ payload: expect.objectContaining({ reason: 'Wedding programme' }) }), 'me')
+})
+
+test('a running generator shows what it was put on for', async () => {
+  setup(member({}), { open: { ...openRun, reason: 'Rehearsal' } })
+  const status = await screen.findByRole('region', { name: 'Generator' })
+  expect(within(status).getByText(/For Rehearsal/)).toBeInTheDocument()
 })
