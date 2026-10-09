@@ -12,8 +12,11 @@ if (!apk || !existsSync(apk) || !Number.isInteger(versionCode) || versionCode < 
   throw new Error('usage: node scripts/publish-release.mjs <app-release.apk> <ci-run-number> ["what\'s new"]')
 }
 
-const apkUrl = `https://${PROD_REF}.supabase.co/storage/v1/object/public/releases/oc-hub.apk`
-const latest = { versionCode, versionName: `1.0.${versionCode}`, url: `${apkUrl}?download=oc-hub.apk&v=${versionCode}`, ...(notes ? { notes } : {}) }
+const base = `https://${PROD_REF}.supabase.co/storage/v1/object/public/releases`
+const versioned = `oc-hub-1.0.${versionCode}.apk`
+const apkUrl = `${base}/oc-hub.apk`
+// the banner links to this version's own file, which is never deleted or replaced
+const latest = { versionCode, versionName: `1.0.${versionCode}`, url: `${base}/${versioned}?download=oc-hub.apk`, ...(notes ? { notes } : {}) }
 // beside the APK; paths stay relative because the storage CLI reads "C:\..." as a URL scheme
 const latestFile = join(dirname(apk), 'latest.json')
 writeFileSync(latestFile, JSON.stringify(latest, null, 2))
@@ -30,7 +33,9 @@ function upload(src, dst, contentType) {
   if (res.status !== 0) throw new Error(`upload of ${dst} failed`)
 }
 
-// the APK first, so latest.json never points at a file that isn't there yet
-upload(apk, 'oc-hub.apk', 'application/vnd.android.package-archive')
+// this version's own file first, so latest.json never points at a file that isn't there;
+// then the manifest; then the fixed "newest app" link used on the website
+upload(apk, versioned, 'application/vnd.android.package-archive')
 upload(latestFile, 'latest.json', 'application/json')
+upload(apk, 'oc-hub.apk', 'application/vnd.android.package-archive')
 console.log(`published ${latest.versionName}\n  ${apkUrl}\n  ${apkUrl.replace('oc-hub.apk', 'latest.json')}`)

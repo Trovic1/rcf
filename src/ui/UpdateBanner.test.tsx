@@ -51,3 +51,13 @@ test('coming back to the app checks again', async () => {
   expect(env.fetches).toBe(2)
   vi.useRealTimers()
 })
+
+test('an app opened without signal checks again as soon as it is back, not 30 minutes later', async () => {
+  const { fetchLatestRelease } = await import('../lib/appUpdate')
+  vi.mocked(fetchLatestRelease).mockImplementationOnce(async () => { env.fetches++; return null }) // offline
+  render(<UpdateBanner />)
+  await act(async () => {})
+  await act(async () => { window.dispatchEvent(new Event('online')) })
+  expect(env.fetches).toBe(2)
+  expect(await screen.findByRole('link', { name: /Download/ })).toBeInTheDocument()
+})

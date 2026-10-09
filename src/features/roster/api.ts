@@ -102,7 +102,10 @@ export interface UpcomingDuty {
 /** The next event that hasn't ended (services count as running for 3 hours), with my assignment for its week. */
 export async function fetchNextDuty(memberId: string): Promise<UpcomingDuty | null> {
   const since = new Date(Date.now() - 3 * 3_600_000).toISOString()
-  const events = check(await supabase.from('events').select('*').gte('starts_at', since).order('starts_at').limit(1)) as RosterEvent[]
+  const events = check(
+    await supabase.from('events').select('*, roster_weeks!inner(status)').eq('roster_weeks.status', 'published')
+      .gte('starts_at', since).order('starts_at').limit(1),
+  ) as RosterEvent[]
   const event = events[0]
   if (!event) return null
   if (!event.week_start) return { event, assignment: null }

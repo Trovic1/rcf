@@ -16,15 +16,20 @@ export default function UpdateBanner() {
     let alive = true
     const check = () => {
       if (Date.now() - lastCheck.current < RECHECK_MS) return
-      lastCheck.current = Date.now()
-      void fetchLatestRelease().then((r) => alive && setRelease(r))
+      void fetchLatestRelease().then((r) => {
+        // only a successful check counts: an offline start shouldn't hold the next check back 30 minutes
+        if (r) lastCheck.current = Date.now()
+        if (alive && r) setRelease(r)
+      })
     }
     const onVisible = () => document.visibilityState === 'visible' && check()
     check()
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', check)
     return () => {
       alive = false
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', check)
     }
   }, [])
 

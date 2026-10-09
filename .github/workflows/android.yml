@@ -29,7 +29,10 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_BUILD_NUMBER: ${{ github.run_number }}
       - name: Add Firebase config
-        run: printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+        # without it the app builds but push notifications can't start: stop here instead
+        run: |
+          test -n "$GOOGLE_SERVICES_JSON" || { echo "GOOGLE_SERVICES_JSON secret is missing"; exit 1; }
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
       - run: npx cap sync android
