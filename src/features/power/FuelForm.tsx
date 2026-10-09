@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { Fuel } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import Field from '../../ui/Field'
-import { fromLagosInput, toLagosInput } from '../../ui/format'
+import { fromLagosInput, lagosInputProblem, toLagosInput } from '../../ui/format'
 import { canLogPower, fetchOnPowerDuty, fetchMemberNames, fetchSettings, uploadReceipt } from './api'
 import { formatNaira } from './calc'
 import LogFormShell from './LogFormShell'
@@ -20,7 +20,7 @@ export default function FuelForm() {
   const [photo, setPhoto] = useState<File | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
   const [price, setPrice] = useState<number | null>(null)
-  const [errors, setErrors] = useState<{ litres?: string; cost?: string }>({})
+  const [errors, setErrors] = useState<{ litres?: string; cost?: string; when?: string }>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -48,6 +48,8 @@ export default function FuelForm() {
     const next: typeof errors = {}
     if (!(l > 0) || l > 2000) next.litres = 'Enter the litres bought.'
     if (!(c >= 0) || Number.isNaN(c)) next.cost = 'Enter the amount paid.'
+    const whenProblem = lagosInputProblem(when, { noFuture: true })
+    if (whenProblem) next.when = whenProblem
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -82,7 +84,7 @@ export default function FuelForm() {
 
   return (
     <LogFormShell title="Log fuel" icon={Fuel} onSubmit={onSubmit} submitLabel="Save fuel" busy={busy} error={error}>
-      <Field label="When">
+      <Field label="When" error={errors.when}>
         <input className="field-input tnum" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
       </Field>
       <div className="grid grid-cols-2 gap-3">

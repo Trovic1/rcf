@@ -5,7 +5,7 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import { UNITS, UNIT_LABELS, type Unit, isAdmin } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Field from '../../ui/Field'
-import { fromLagosInput, lagosTime, ticketDate, toLagosInput } from '../../ui/format'
+import { fromLagosInput, lagosInputProblem, lagosTime, ticketDate, toLagosInput } from '../../ui/format'
 import { createAnnouncement, sendNow } from './api'
 
 export default function ComposeAnnouncement() {
@@ -33,8 +33,9 @@ export default function ComposeAnnouncement() {
     if (title.trim().length < 2) next.title = 'Give it a short title.'
     if (body.trim().length < 1) next.body = 'Write the message.'
     if (audience === 'units' && units.length === 0) next.units = 'Pick at least one unit.'
-    const when = timing === 'later' ? fromLagosInput(sendAt) : null
-    if (when && Date.parse(when) <= Date.now()) next.sendAt = 'Pick a time in the future.'
+    const sendAtProblem = timing === 'later' ? lagosInputProblem(sendAt, { mustBeFuture: true }) : null
+    if (sendAtProblem) next.sendAt = sendAtProblem
+    const when = timing === 'later' && !sendAtProblem ? fromLagosInput(sendAt) : null
     setErrors(next)
     if (Object.keys(next).length) return
 

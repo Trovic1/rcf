@@ -86,3 +86,21 @@ test('maintenance is saved with its type, cost and notes', async () => {
     'me',
   )
 })
+
+test('a cleared date/time is asked for, nothing is saved and no photo is uploaded', async () => {
+  renderAt('/power/fuel')
+  await userEvent.type(await screen.findByLabelText('Litres'), '20')
+  await userEvent.clear(screen.getByLabelText('When'))
+  await userEvent.click(screen.getByRole('button', { name: 'Save fuel' }))
+  expect(await screen.findByText('Pick the date and time.')).toBeInTheDocument()
+  expect(submitOp).not.toHaveBeenCalled()
+  expect(api.uploadReceipt).not.toHaveBeenCalled()
+})
+
+test('maintenance with a cleared date/time is asked for too', async () => {
+  renderAt('/power/maintenance')
+  await userEvent.clear(await screen.findByLabelText('When'))
+  await userEvent.click(screen.getByRole('button', { name: /Save/ }))
+  expect(await screen.findByText('Pick the date and time.')).toBeInTheDocument()
+  expect(submitOp).not.toHaveBeenCalled()
+})

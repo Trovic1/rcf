@@ -65,3 +65,19 @@ test('the record page totals absences per member', async () => {
   expect(screen.getByRole('row', { name: /Chi Eze/ })).toHaveTextContent('0')
   expect(screen.getByText(/6 registers taken/)).toBeInTheDocument()
 })
+
+test('reopening a register that was taken keeps people marked Present as Present', async () => {
+  vi.mocked(att.fetchEvent).mockResolvedValue({
+    id: 'e1', week_start: '2026-10-04', kind: 'monday_service', starts_at: '2026-10-05T17:00:00Z', attendance_taken_at: '2026-10-05T19:00:00Z', attendance_taken_by: 'ex',
+  })
+  renderRegister() // Bayo said "can't make it" but came, and was marked Present (no row)
+  const bayo = await screen.findByRole('group', { name: 'Bayo Ade' })
+  expect(within(bayo).getByRole('radio', { name: 'Present' })).toBeChecked()
+})
+
+test('switching someone from Excused to Absent does not save their hidden excuse as a note', async () => {
+  renderRegister()
+  await userEvent.click(within(await screen.findByRole('group', { name: 'Bayo Ade' })).getByRole('radio', { name: 'Absent' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Save register' }))
+  expect(att.saveRegister).toHaveBeenCalledWith('e1', [{ member_id: 'b', status: 'absent', note: null }])
+})

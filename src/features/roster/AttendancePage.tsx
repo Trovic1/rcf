@@ -39,9 +39,13 @@ export default function AttendancePage() {
         setTaken(!!e.attendance_taken_at)
         const s: Record<string, AttendanceStatus> = {}
         const n: Record<string, string> = {}
-        for (const u of register.unavailable) {
-          s[u.member_id] = 'excused'
-          n[u.member_id] = u.reason
+        // before the first save, "can't make it" pre-fills Excused; once taken, the saved register is the truth
+        // (Present is stored as no row, so pre-filling again would undo it)
+        if (!e.attendance_taken_at) {
+          for (const u of register.unavailable) {
+            s[u.member_id] = 'excused'
+            n[u.member_id] = u.reason
+          }
         }
         for (const mark of register.marks) {
           s[mark.member_id] = mark.status
@@ -66,7 +70,12 @@ export default function AttendancePage() {
     try {
       const marks = members
         .filter((m) => (status[m.id] ?? 'present') !== 'present')
-        .map((m) => ({ member_id: m.id, status: status[m.id] as 'absent' | 'excused', note: notes[m.id] ?? null }))
+        .map((m) => ({
+          member_id: m.id,
+          status: status[m.id] as 'absent' | 'excused',
+          // the reason box only shows for Excused, so only Excused keeps a note
+          note: status[m.id] === 'excused' ? notes[m.id]?.trim() || null : null,
+        }))
       await saveRegister(eventId, marks)
       setTaken(true)
     } catch (e) {

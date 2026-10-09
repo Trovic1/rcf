@@ -53,3 +53,15 @@ export function relativeDay(iso: string, now: Date = new Date()): string {
   if (days === 1) return 'tomorrow'
   return `in ${days} days`
 }
+
+/**
+ * Checks a datetime-local value: empty or half-typed gives a message to show; so does a time more than a day
+ * ahead when `noFuture` (a mistyped year would file the entry in a month no report shows).
+ */
+export function lagosInputProblem(value: string, opts: { noFuture?: boolean; mustBeFuture?: boolean } = {}): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}:00Z`))) return 'Pick the date and time.'
+  const t = Date.parse(fromLagosInput(value))
+  if (opts.noFuture && t > Date.now() + 86_400_000) return "That's in the future. Check the date."
+  if (opts.mustBeFuture && t <= Date.now()) return 'Pick a time in the future.'
+  return null
+}

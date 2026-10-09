@@ -148,3 +148,14 @@ test('the same announcement twice is refused with a clear message', async () => 
   await fillAndSend()
   expect(await screen.findByRole('alert')).toHaveTextContent('already sent a few minutes ago')
 })
+
+test('a cleared schedule time is asked for instead of doing nothing', async () => {
+  renderCompose()
+  await userEvent.type(screen.getByLabelText('Title'), 'Rehearsal')
+  await userEvent.type(screen.getByLabelText('Message'), 'Saturday 4pm')
+  await userEvent.click(screen.getByRole('radio', { name: /Later|Schedule/ }))
+  await userEvent.clear(screen.getByLabelText('Send at'))
+  await userEvent.click(screen.getByRole('button', { name: /Schedule/ }))
+  expect(await screen.findByText('Pick the date and time.')).toBeInTheDocument()
+  expect(api.createAnnouncement).not.toHaveBeenCalled()
+})
