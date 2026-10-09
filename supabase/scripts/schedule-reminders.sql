@@ -17,7 +17,9 @@ select cron.schedule(
       'Content-Type', 'application/json',
       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    -- a run that pushes to every phone takes longer than pg_net's 5 s default
+    timeout_milliseconds := 60000
   );
   $$
 );
