@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { BellRing, CalendarDays, ClipboardList, MessageCircle } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
@@ -26,16 +26,23 @@ export default function RosterPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // only the answer for the week on screen counts: a slow answer for a week you've stepped past is ignored,
+  // and a failed load clears the screen so nothing (publish, delete, share) can act on the wrong week
+  const latest = useRef(0)
   const load = useCallback(async () => {
+    const ticket = ++latest.current
     try {
       const [d, m] = await Promise.all([fetchWeek(weekStart), fetchRosterMembers()])
+      if (ticket !== latest.current) return
       setData(d)
       setMembers(m)
       setError(null)
     } catch (e) {
+      if (ticket !== latest.current) return
+      setData(EMPTY)
       setError((e as Error).message)
     } finally {
-      setLoading(false)
+      if (ticket === latest.current) setLoading(false)
     }
   }, [weekStart])
 
@@ -72,7 +79,7 @@ export default function RosterPage() {
 
       {error && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{error}</p>}
 
-      {!loading && !visible && (
+      {!loading && !error && !visible && (
         <Coupon>
           <CouponHead><CalendarDays aria-hidden="true" size={14} strokeWidth={2.5} /> This week</CouponHead>
           <div className="flex flex-col gap-3 px-5 py-5">
@@ -156,8 +163,8 @@ export default function RosterPage() {
         )}
       </div>
 
-      {isExec && !loading && (
-        <ManageRoster weekStart={weekStart} data={data} members={members} onChange={load} />
+      {isExec && !loading && !error && (
+        <ManageRoster key={weekStart} weekStart={weekStart} data={data} members={members} onChange={load} />
       )}
     </div>
   )

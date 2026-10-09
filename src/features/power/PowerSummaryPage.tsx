@@ -25,6 +25,7 @@ export default function PowerSummaryPage() {
   useEffect(() => {
     let live = true
     setLoading(true)
+    setLog(EMPTY) // never show (or share) one month's entries under another month's name
     fetchMonth(ym.year, ym.month)
       .then((l) => { if (live) { setLog(l); setError(null) } })
       .catch((e: Error) => live && setError(e.message))
@@ -97,10 +98,10 @@ export default function PowerSummaryPage() {
       </Coupon>
 
       <div className="flex flex-col gap-3">
-        <button className="btn btn-primary w-full" onClick={() => void shareText(whatsappSummary(summary, ym.year, ym.month, service))}>
+        <button className="btn btn-primary w-full" disabled={loading || !!error} onClick={() => void shareText(whatsappSummary(summary, ym.year, ym.month, service))}>
           <MessageCircle aria-hidden="true" size={17} strokeWidth={2.5} /> Share to WhatsApp
         </button>
-        <button className="btn btn-ghost w-full" disabled={making} onClick={() => void downloadPdf()}>
+        <button className="btn btn-ghost w-full" disabled={making || loading || !!error} onClick={() => void downloadPdf()}>
           <FileDown aria-hidden="true" size={17} strokeWidth={2.5} /> {making ? 'Making PDF…' : 'Download PDF'}
         </button>
       </div>

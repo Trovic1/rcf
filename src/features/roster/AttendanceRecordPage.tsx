@@ -21,8 +21,13 @@ export default function AttendanceRecordPage() {
   }, [])
 
   useEffect(() => {
+    let live = true
     const { start, end } = monthRange(ym.year, ym.month)
-    fetchTally(start.toISOString(), end.toISOString()).then(setTally).catch((e: Error) => setError(e.message))
+    setTally({ events: 0, rows: [] })
+    fetchTally(start.toISOString(), end.toISOString())
+      .then((t) => { if (live) { setTally(t); setError(null) } })
+      .catch((e: Error) => live && setError(e.message))
+    return () => { live = false }
   }, [ym])
 
   const step = (delta: number) =>

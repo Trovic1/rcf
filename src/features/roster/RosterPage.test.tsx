@@ -134,3 +134,28 @@ test('reshuffling a published week warns that everyone\'s posts change', async (
   expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/already published[\s\S]*posts will change/i))
   expect(api.replaceAssignments).not.toHaveBeenCalled()
 })
+
+test('a week that fails to load shows nothing from the previous week (so nothing acts on the wrong week)', async () => {
+  setup('executive', published)
+  await screen.findByRole('region', { name: 'Team' })
+  vi.mocked(api.fetchWeek).mockRejectedValueOnce(new Error('Failed to fetch'))
+  await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/Failed to fetch/)
+  expect(screen.queryByRole('region', { name: 'Team' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Delete week/ })).not.toBeInTheDocument()
+})
+
+test('a slow answer for an earlier week cannot replace the week on screen', async () => {
+  setup('organizer', published)
+  await screen.findByRole('region', { name: 'Team' })
+  let releaseSlow: (v: api.WeekData) => void = () => {}
+  const slow = new Promise<api.WeekData>((r) => { releaseSlow = r })
+  const otherTeam = { ...published, assignments: [] }
+  vi.mocked(api.fetchWeek).mockReturnValueOnce(slow).mockResolvedValueOnce(published)
+  await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
+  await screen.findByRole('region', { name: 'My post' })
+  const { act } = await import('@testing-library/react')
+  await act(async () => { releaseSlow(otherTeam) })
+  expect(within(screen.getByRole('region', { name: 'Team' })).getByText(/Bayo Ade/)).toBeInTheDocument() // still the latest week's team
+})

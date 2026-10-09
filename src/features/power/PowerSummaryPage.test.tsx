@@ -51,3 +51,13 @@ test('fuel litres and fuel cost each get their own field', async () => {
   expect(within(totals).getByText('Fuel cost').nextElementSibling).toHaveTextContent('₦24,000')
   expect(within(totals).getByText('Fuel').nextElementSibling).toHaveTextContent('20 L')
 })
+
+test("a month that fails to load can't be shared or downloaded with another month's figures", async () => {
+  render(<MemoryRouter><PowerSummaryPage /></MemoryRouter>)
+  await screen.findByRole('region', { name: 'Totals' })
+  vi.mocked(api.fetchMonth).mockRejectedValueOnce(new Error('Failed to fetch'))
+  await userEvent.click(screen.getByRole('button', { name: 'Previous month' }))
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Share to WhatsApp' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: /Download PDF/ })).toBeDisabled()
+})
