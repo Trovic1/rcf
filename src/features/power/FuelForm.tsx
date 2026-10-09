@@ -62,8 +62,11 @@ export default function FuelForm() {
       if (photo) {
         try {
           receiptPath = await uploadReceipt(photo, clientId)
-        } catch {
-          receiptNote = ' (receipt photo not uploaded: no connection)'
+        } catch (err) {
+          const offline = typeof navigator !== 'undefined' && !navigator.onLine
+          receiptNote = offline
+            ? ' (receipt photo not uploaded: no connection)'
+            : ` (receipt photo not uploaded: ${(err as Error).message || 'the photo could not be read'})`
         }
       }
       const outcome = await submitOp({

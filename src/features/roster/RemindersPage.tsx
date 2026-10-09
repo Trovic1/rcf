@@ -4,9 +4,10 @@ import { ArrowLeft, BellRing } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { sendTestNotification } from '../../lib/push'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
-import { fetchRules, updateRule, type ReminderRule } from './remindersApi'
+import { fetchRules, ruleProblem, updateRule, type ReminderRule } from './remindersApi'
+import { fetchServiceTimes } from './api'
 import { isAdmin } from '../../lib/types'
-import { EVENT_LABELS, type EventKind } from './types'
+import { EVENT_LABELS, type EventKind, type ServiceTimes } from './types'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 
@@ -19,17 +20,30 @@ export default function RemindersPage() {
   const [testResult, setTestResult] = useState<string | null>(null)
   const [testing, setTesting] = useState(false)
 
+  const [times, setTimes] = useState<ServiceTimes | null>(null)
+  // bumped when a change is refused or fails, so the time box snaps back to the saved value
+  const [resetKey, setResetKey] = useState(0)
+
   useEffect(() => {
     fetchRules().then(setRules).catch((e: Error) => setError(e.message))
+    fetchServiceTimes().then(setTimes).catch(() => undefined)
   }, [])
 
   async function change(kind: EventKind, patch: Partial<Omit<ReminderRule, 'event_kind'>>) {
     setError(null)
+    const current = rules.find((r) => r.event_kind === kind)
+    const problem = current && times ? ruleProblem({ ...current, ...patch }, times) : null
+    if (problem) {
+      setError(problem)
+      setResetKey((k) => k + 1)
+      return
+    }
     try {
       const updated = await updateRule(kind, patch)
       setRules((rs) => rs.map((r) => (r.event_kind === kind ? updated : r)))
     } catch (e) {
       setError((e as Error).message)
+      setResetKey((k) => k + 1)
     }
   }
 
@@ -75,7 +89,7 @@ export default function RemindersPage() {
                       <option value="0">Same day</option>
                     </select>
                     <span className="text-sm text-ink-2">at</span>
-                    <input type="time" aria-label="Time" className={`${selectCls} tnum`} defaultValue={r.send_time.slice(0, 5)} disabled={!canEdit || !r.enabled}
+                    <input key={`${r.send_time}-${resetKey}`} type="time" aria-label="Time" className={`${selectCls} tnum`} defaultValue={r.send_time.slice(0, 5)} disabled={!canEdit || !r.enabled}
                       onBlur={(e) => {
                         if (e.target.value && e.target.value !== r.send_time.slice(0, 5)) void change(r.event_kind, { send_time: e.target.value })
                       }} />

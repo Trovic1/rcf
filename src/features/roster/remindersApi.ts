@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { EventKind } from './types'
+import type { EventKind, ServiceTimes } from './types'
 
 export interface ReminderRule {
   event_kind: EventKind
@@ -21,4 +21,13 @@ export async function updateRule(kind: EventKind, patch: Partial<Omit<ReminderRu
   const { data, error } = await supabase.from('reminder_rules').update(patch).eq('event_kind', kind).select().single()
   if (error) throw new Error(error.message)
   return data as ReminderRule
+}
+
+/** A same-day reminder set at or after the start time would never be sent (reminders only go before the start). */
+export function ruleProblem(rule: ReminderRule, times: ServiceTimes): string | null {
+  if (rule.days_before !== 0) return null
+  const start = (rule.event_kind === 'sunday_service' ? times.sunday_service_time
+    : rule.event_kind === 'unit_meeting' ? times.meeting_time : times.weekday_service_time).slice(0, 5)
+  if (rule.send_time.slice(0, 5) < start) return null
+  return `That's after the start (${start}), so it would never be sent. Pick an earlier time, or the day before.`
 }
