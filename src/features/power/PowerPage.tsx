@@ -185,11 +185,11 @@ export default function PowerPage() {
                     <input className="field-input" maxLength={120} placeholder="e.g. Wedding programme"
                       value={RUN_REASONS.includes(reason) ? '' : reason} onChange={(e) => setReason(e.target.value)} />
                   </Field>
-                  <div className="grid grid-cols-[1fr_auto] gap-2">
-                    <button data-offline-ok className="btn btn-primary" disabled={p.busy || reason.trim().length < 2}>
+                  <div className="flex flex-col gap-2">
+                    <button data-offline-ok className="btn btn-primary w-full" disabled={p.busy || reason.trim().length < 2}>
                       <Play aria-hidden="true" size={16} strokeWidth={3} /> Start generator now
                     </button>
-                    <button type="button" data-offline-ok className="btn btn-ghost" onClick={() => { setAskingWhy(false); setReason('') }}>Cancel</button>
+                    <button type="button" data-offline-ok className="btn btn-ghost btn-sm w-full" onClick={() => { setAskingWhy(false); setReason('') }}>Cancel</button>
                   </div>
                 </form>
               ) : (

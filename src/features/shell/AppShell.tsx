@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { CalendarDays, House, LogOut, ShieldCheck, Video, WifiOff, Zap, type LucideIcon } from 'lucide-react'
+import { Boxes, CalendarDays, House, LogOut, ShieldCheck, Video, WifiOff, Zap, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { registerPush } from '../../lib/push'
 import { syncPending } from '../power/sync'
@@ -17,6 +17,7 @@ const TABS: Tab[] = [
   { to: '/obs', label: 'OBS', icon: Video },
   { to: '/power', label: 'Power', icon: Zap },
   { to: '/roster', label: 'Roster', icon: CalendarDays },
+  { to: '/equipment', label: 'Equipment', icon: Boxes },
 ]
 const ADMIN_TAB: Tab = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 

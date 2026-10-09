@@ -40,9 +40,9 @@ test('server unreachable shows a retry screen', () => {
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
 })
 
-test('organizer sees four tabs and no Admin', () => {
+test('organizer sees five tabs, including Equipment, and no Admin', () => {
   renderWith({ member: member() })
-  for (const tab of ['Home', 'OBS', 'Power', 'Roster']) expect(screen.getByRole('link', { name: tab })).toBeInTheDocument()
+  for (const tab of ['Home', 'OBS', 'Power', 'Roster', 'Equipment']) expect(screen.getByRole('link', { name: tab })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
 })
 

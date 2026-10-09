@@ -15,6 +15,8 @@ import AttendanceRecordPage from '../roster/AttendanceRecordPage'
 import RemindersPage from '../roster/RemindersPage'
 import RosterPage from '../roster/RosterPage'
 import { isAdmin } from '../../lib/types'
+import EquipmentItemPage from '../equipment/EquipmentItemPage'
+import EquipmentPage from '../equipment/EquipmentPage'
 import AppShell from './AppShell'
 
 function RequireAdmin({ children }: { children: ReactNode }) {
@@ -38,6 +40,9 @@ export default function ShellRoutes() {
         <Route path="roster/attendance/:eventId" element={<AttendancePage />} />
         <Route path="announcements" element={<AnnouncementsPage />} />
         <Route path="announcements/new" element={<ComposeAnnouncement />} />
+        <Route path="equipment" element={<EquipmentPage />} />
+        <Route path="equipment/new" element={<EquipmentItemPage />} />
+        <Route path="equipment/:id" element={<EquipmentItemPage />} />
         <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
