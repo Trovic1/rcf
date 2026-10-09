@@ -22,11 +22,16 @@ const ADMIN_TAB: Tab = { to: '/admin', label: 'Admin', icon: ShieldCheck }
 
 export default function AppShell() {
   const { member, signOut } = useAuth()
-  useEffect(() => {
-    // the shell only renders for approved members, so this phone can be linked to them
-    void registerPush()
-  }, [])
   const memberId = member?.id
+  useEffect(() => {
+    // the shell only renders for approved members, so this phone can be linked to them; checked again on
+    // return to the app in case notifications were switched on in Android Settings
+    if (!memberId) return
+    void registerPush(memberId)
+    const onVisible = () => document.visibilityState === 'visible' && void registerPush(memberId)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [memberId])
   useEffect(() => {
     // power entries logged offline go out as soon as the app is open and online, whichever tab is showing
     if (!memberId) return

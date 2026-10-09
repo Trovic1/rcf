@@ -24,14 +24,14 @@ vi.mock('./supabase', () => ({
 import { forgetPushToken, registerPush } from './push'
 
 test('signing out unlinks this phone, and the next member to sign in claims it', async () => {
-  await registerPush()
+  await registerPush('m1')
   expect(db.rpc).toHaveBeenLastCalledWith('claim_device_token', { p_token: 'tok-1', p_platform: 'android' })
 
   await forgetPushToken()
   expect(db.eq).toHaveBeenCalledWith('token', 'tok-1')
 
   db.rpc.mockClear()
-  await registerPush() // the next member's shell mounts
+  await registerPush('m2') // the next member's shell mounts
   expect(db.rpc).toHaveBeenCalledWith('claim_device_token', { p_token: 'tok-1', p_platform: 'android' })
   expect(env.calls).toEqual(['register']) // listeners are set up once, not again
 })

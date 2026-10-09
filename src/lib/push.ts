@@ -4,25 +4,35 @@ import { supabase } from './supabase'
 
 let setUp = false
 let token: string | null = null
+let claimedFor: string | null = null
 
 function claim(value: string) {
   return supabase.rpc('claim_device_token', { p_token: value, p_platform: Capacitor.getPlatform() })
 }
 
-/** On the Android app: ask for notification permission and link this phone to the signed-in member. */
-export async function registerPush(): Promise<void> {
+/**
+ * On the Android app: ask for notification permission and link this phone to the signed-in member.
+ * Safe to call often (app opened, back in the foreground): it only asks or registers when needed.
+ */
+export async function registerPush(memberId: string): Promise<void> {
   if (!Capacitor.isNativePlatform()) return
   if (setUp) {
     // a different member signed in on this phone: link it to them
-    if (token) await claim(token)
+    if (token && claimedFor !== memberId) {
+      await claim(token)
+      claimedFor = memberId
+    }
     return
   }
-  setUp = true
   const { PushNotifications } = await import('@capacitor/push-notifications')
 
   let perm = await PushNotifications.checkPermissions()
-  if (perm.receive === 'prompt') perm = await PushNotifications.requestPermissions()
+  // 'prompt-with-rationale' is what Android 13+ reports after one "Don't allow": asking again is allowed
+  if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PushNotifications.requestPermissions()
+  // not allowed yet: try again next time (they may turn it on in Settings)
   if (perm.receive !== 'granted') return
+  setUp = true
+  claimedFor = memberId
 
   await PushNotifications.createChannel({
     id: 'reminders',
