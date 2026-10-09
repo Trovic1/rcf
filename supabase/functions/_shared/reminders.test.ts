@@ -37,23 +37,23 @@ describe('dueReminders', () => {
 
 describe('reminderMessage', () => {
   it('tells a rostered member their unit', () => {
-    expect(reminderMessage(sunday, { unit: 'sound', northgate: false }, 1)).toEqual({
+    expect(reminderMessage(sunday, { unit: 'sound', northgate: false }, new Date('2026-10-10T19:00:00Z'))).toEqual({
       title: 'Sound tomorrow · 06:40',
       body: "You're on Sound for Sunday Service tomorrow at 06:40.",
     })
   })
   it('sends Northgate people to Northgate on Sunday', () => {
-    expect(reminderMessage(sunday, { unit: 'power', northgate: true }, 1).body).toBe("You're at Northgate for Sunday Service tomorrow at 06:40.")
+    expect(reminderMessage(sunday, { unit: 'power', northgate: true }, new Date('2026-10-10T19:00:00Z')).body).toBe("You're at Northgate for Sunday Service tomorrow at 06:40.")
   })
   it('reminds 500L and unassigned members without a unit', () => {
-    expect(reminderMessage(monday, null, 0)).toEqual({
+    expect(reminderMessage(monday, null, new Date('2026-10-12T13:00:00Z'))).toEqual({
       title: 'Monday Service today · 18:00',
       body: 'Monday Service today at 18:00. Everyone is expected.',
     })
   })
   it('reminds everyone about the unit meeting', () => {
     const meeting: ReminderEvent = { id: 'm', kind: 'unit_meeting', starts_at: '2026-10-16T16:00:00Z' }
-    expect(reminderMessage(meeting, { unit: 'sound', northgate: false }, 0)).toEqual({
+    expect(reminderMessage(meeting, { unit: 'sound', northgate: false }, new Date(Date.parse(meeting.starts_at) - 3600_000))).toEqual({
       title: 'Unit meeting today · 17:00',
       body: 'Unit meeting today at 17:00. All members are expected.',
     })
@@ -107,4 +107,9 @@ describe("can't make it", () => {
       body: 'Wednesday Service, Wed 14 Oct · 18:00. Reason: Exam',
     })
   })
+})
+
+test('a reminder that goes out after midnight says today, not tomorrow', () => {
+  // week published at 00:30 Sunday for the 06:40 service
+  expect(reminderMessage(sunday, { unit: 'sound', northgate: false }, new Date('2026-10-10T23:30:00Z')).title).toBe('Sound today · 06:40')
 })

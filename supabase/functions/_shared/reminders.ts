@@ -55,9 +55,10 @@ export function dueReminders(events: ReminderEvent[], rules: ReminderRule[], sen
 export function reminderMessage(
   event: ReminderEvent,
   assignment: { unit: Unit | null; northgate: boolean } | null,
-  daysBefore: number,
+  now: Date,
 ): { title: string; body: string } {
-  const when = daysBefore === 1 ? 'tomorrow' : 'today'
+  // from the moment it is actually sent, so a late reminder (published after midnight) still reads right
+  const when = lagosDate(now.toISOString()) === lagosDate(event.starts_at) ? 'today' : 'tomorrow'
   const time = lagosClock(event.starts_at)
   const label = EVENT_LABELS[event.kind]
 

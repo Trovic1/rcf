@@ -38,6 +38,7 @@ export default function AnnouncementsPage() {
       setItems((list) => list?.filter((x) => x.id !== a.id) ?? null)
     } catch (e) {
       setError((e as Error).message)
+      void load() // show it as sent
     }
   }
 
