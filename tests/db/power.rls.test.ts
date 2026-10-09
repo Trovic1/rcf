@@ -122,6 +122,29 @@ describe.skipIf(!dbTestsEnabled)('power log rules', () => {
     expect(stop.data?.stopped_by).toBe(powerMember.id)
   })
 
+  it('fixes times from phones with wrong clocks: a stop before the start becomes the start, a future start becomes now', async () => {
+    await admin.from('generator_runs').update({ stopped_at: new Date().toISOString() }).is('stopped_at', null)
+    const future = new Date(Date.now() + 3 * 3600_000).toISOString()
+    const started = await powerMember.client.from('generator_runs').insert({ ...run(powerMember), started_at: future }).select().single()
+    expect(Date.parse(started.data!.started_at)).toBeLessThan(Date.now() + 5 * 60_000)
+    const early = new Date(Date.parse(started.data!.started_at) - 10 * 60_000).toISOString()
+    const stopped = await powerMember.client.from('generator_runs').update({ stopped_at: early, stopped_by: powerMember.id })
+      .eq('id', started.data!.id).select().single()
+    expect(stopped.error).toBeNull()
+    expect(stopped.data!.stopped_at).toBe(stopped.data!.started_at)
+  })
+
+  it('locks the start time of your own run after 24 hours, even while it is still running', async () => {
+    await admin.from('generator_runs').update({ stopped_at: new Date().toISOString() }).is('stopped_at', null)
+    const { data } = await admin.from('generator_runs')
+      .insert({ ...run(powerMember), started_at: new Date(Date.now() - 30 * 3600_000).toISOString(), created_at: new Date(Date.now() - 30 * 3600_000).toISOString() })
+      .select().single()
+    const rewrite = await powerMember.client.from('generator_runs').update({ started_at: new Date().toISOString() }).eq('id', data!.id).select()
+    expect(rewrite.error).not.toBeNull()
+    const stop = await powerMember.client.from('generator_runs').update({ stopped_at: new Date().toISOString(), stopped_by: powerMember.id }).eq('id', data!.id).select().single()
+    expect(stop.error).toBeNull()
+  })
+
   it('records maintenance for loggers only', async () => {
     const entry = { client_id: randomUUID(), done_at: new Date().toISOString(), kind: 'oil_change', cost_naira: 8000, created_by: powerMember.id }
     expect((await powerMember.client.from('maintenance').insert(entry)).error).toBeNull()

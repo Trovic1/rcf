@@ -27,3 +27,13 @@ test('an entry the server refuses is announced, not dropped silently', async () 
   window.removeEventListener(PUSH_EVENT, onPush)
   expect(seen).toEqual(['The generator is already running.'])
 })
+
+test('a new action waits behind older ones still queued, so a stop never overtakes its start', async () => {
+  const { submitOp } = await import('./sync')
+  enqueue({ ...op('start'), kind: 'start_run', memberId: 'm1' })
+  const order: string[] = []
+  vi.mocked(executeOp).mockImplementation(async (o) => { order.push(o.id) })
+  const outcome = await submitOp({ ...op('stop'), kind: 'stop_run' }, 'm1')
+  expect(order).toEqual(['start', 'stop'])
+  expect(outcome).toBe('saved')
+})

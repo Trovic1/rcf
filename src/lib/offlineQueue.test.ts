@@ -1,4 +1,4 @@
-import { enqueue, flushQueue, loadQueue, QueueError, type QueuedOp } from './offlineQueue'
+import { enqueue, flushQueue, loadQueue, pendingFor, QueueError, type QueuedOp } from './offlineQueue'
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>()
@@ -87,4 +87,25 @@ test('an entry queued while a flush is running is not lost', async () => {
   }, storage)
   // either sent in this flush or still waiting — never silently dropped
   expect([...sent, ...loadQueue(storage).map((o) => o.id)]).toContain('late')
+})
+
+test("a flush only sends the signed-in member's own entries; others wait for their owner", async () => {
+  const storage = memoryStorage()
+  enqueue({ ...op('a'), memberId: 'ada' }, storage)
+  enqueue({ ...op('b'), memberId: 'bayo' }, storage)
+  const sent: string[] = []
+  await flushQueue(async (o) => { sent.push(o.id) }, storage, 'bayo')
+  expect(sent).toEqual(['b'])
+  expect(loadQueue(storage).map((o) => o.id)).toEqual(['a'])
+  expect(pendingFor('ada', storage)).toBe(1)
+  expect(pendingFor('bayo', storage)).toBe(0)
+})
+
+test('two flushes at once share one run, so nothing is sent twice', async () => {
+  const storage = memoryStorage()
+  enqueue(op('a'), storage)
+  let calls = 0
+  const execute = async () => { calls++; await new Promise((r) => setTimeout(r, 20)) }
+  await Promise.all([flushQueue(execute, storage), flushQueue(execute, storage)])
+  expect(calls).toBe(1)
 })

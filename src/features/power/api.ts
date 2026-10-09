@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase'
-import type { QueuedOp } from '../../lib/offlineQueue'
+import { QueueError, type QueuedOp } from '../../lib/offlineQueue'
 import type { Member } from '../../lib/types'
 import { isAdmin } from '../../lib/types'
 import { monthRange } from './calc'
@@ -101,18 +101,21 @@ export interface MaintenanceInput {
 }
 
 /** Performs one log op against the database. Throws QueueError so the offline queue can decide what to do. */
-export async function executeOp(op: QueuedOp, memberId: string): Promise<void> {
+export async function executeOp(op: QueuedOp, signedIn: string): Promise<void> {
   const p = op.payload
+  const memberId = op.memberId ?? signedIn
   let result
   switch (op.kind) {
     case 'start_run':
       result = await supabase.from('generator_runs').insert({ client_id: op.id, started_at: p.started_at, started_by: memberId })
       break
-    case 'stop_run':
+    case 'stop_run': {
       result = await supabase.from('generator_runs')
         .update({ stopped_at: p.stopped_at, stopped_by: memberId })
-        .eq('client_id', p.run_client_id as string).is('stopped_at', null)
+        .eq('client_id', p.run_client_id as string).is('stopped_at', null).select('id')
+      if (!result.error && !result.data?.length) await explainUnchangedStop(p.run_client_id as string)
       break
+    }
     case 'fuel':
       result = await supabase.from('fuel_purchases').insert({ ...p, client_id: op.id, created_by: memberId })
       break
@@ -121,6 +124,15 @@ export async function executeOp(op: QueuedOp, memberId: string): Promise<void> {
       break
   }
   if (result.error) throw classifyPowerError(result.error)
+}
+
+/** A stop changed nothing: find out why instead of pretending it was saved. */
+async function explainUnchangedStop(runClientId: string): Promise<never | void> {
+  const { data, error } = await supabase.from('generator_runs').select('stopped_at').eq('client_id', runClientId).maybeSingle()
+  if (error) throw classifyPowerError(error)
+  if (!data) throw new QueueError('network', 'The start of this run has not reached the server yet.')
+  if (data.stopped_at) throw new QueueError('duplicate', 'Already stopped.')
+  throw new QueueError('rejected', 'This phone can no longer stop the generator (your Power duty may have ended). Ask an admin to stop it.')
 }
 
 export async function deleteEntry(table: 'generator_runs' | 'fuel_purchases' | 'maintenance', id: string): Promise<void> {

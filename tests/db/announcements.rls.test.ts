@@ -61,6 +61,33 @@ describe.skipIf(!dbTestsEnabled)('announcement rules', () => {
     expect(stage.data).toEqual([])
   })
 
+  it('keeps a unit announcement visible to the people it was sent to, after the roster moves them', async () => {
+    const { data: a } = await post({ title: 'Sound arrive 6am', audience_units: ['sound'], send_at: new Date().toISOString() })
+    await admin.from('announcements').update({ sent_at: new Date().toISOString() }).eq('id', a!.id)
+    // the scheduler recorded the stage member as a recipient (they were on Sound that week)
+    await admin.from('announcement_recipients').insert({ announcement_id: a!.id, member_id: stageMember.id })
+    const { data } = await stageMember.client.from('announcements').select('id').eq('id', a!.id)
+    expect(data).toHaveLength(1)
+    // and someone now on Sound who never received it does not get an old post
+    const { data: notMine } = await soundMember.client.from('announcements').select('id').eq('id', a!.id)
+    expect(notMine).toEqual([])
+  })
+
+  it('allows the same text scheduled for two different times', async () => {
+    const day = 86_400_000
+    const friday = await post({ title: 'Rehearsal at 4pm', body: 'Same text', send_at: new Date(Date.now() + day).toISOString() })
+    const saturday = await post({ title: 'Rehearsal at 4pm', body: 'Same text', send_at: new Date(Date.now() + 2 * day).toISOString() })
+    expect(friday.error).toBeNull()
+    expect(saturday.error).toBeNull()
+  })
+
+  it('keeps who-was-told records away from members', async () => {
+    const r = await soundMember.client.from('announcement_recipients').select('*')
+    const u = await soundMember.client.from('unavailable_notices').select('*')
+    expect(r.data ?? []).toEqual([])
+    expect(u.data ?? []).toEqual([])
+  })
+
   it('claims a send exactly once', async () => {
     const r = await post({ title: 'Claim me', send_at: new Date().toISOString() })
     const first = await admin.rpc('claim_announcement', { p_id: r.data!.id })

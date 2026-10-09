@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { flushQueue, loadQueue, QueueError, type QueuedOp } from '../../lib/offlineQueue'
+import { flushQueue, pendingFor, QUEUE_EVENT, QueueError, type QueuedOp } from '../../lib/offlineQueue'
 import { lagosYearMonth } from '../../ui/format'
 import { executeOp, fetchMemberNames, fetchMonth, fetchOpenRun, fetchServiceInputs, fetchSettings } from './api'
 import { monthSummary, serviceStatus } from './calc'
@@ -16,7 +16,7 @@ export function usePower(memberId: string) {
   const [openRun, setOpenRun] = useState<GeneratorRun | null>(null)
   const [names, setNames] = useState<Record<string, string>>({})
   const [settings, setSettings] = useState<PowerSettings>({ service_interval_hours: 100, fuel_price_per_litre: null })
-  const [pending, setPending] = useState(() => loadQueue().length)
+  const [pending, setPending] = useState(() => pendingFor(memberId))
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   // kept apart from loadError so a refresh after a failed action doesn't wipe the reason
@@ -40,9 +40,9 @@ export function usePower(memberId: string) {
   }, [year, month])
 
   const sync = useCallback(async () => {
-    if (loadQueue().length === 0) return
-    const result = await flushQueue((op) => executeOp(op, memberId))
-    setPending(loadQueue().length)
+    if (pendingFor(memberId) === 0) return
+    const result = await flushQueue((op) => executeOp(op, memberId), localStorage, memberId)
+    setPending(pendingFor(memberId))
     if (result.rejected.length) setActionError(result.rejected.map((r) => r.message).join(' '))
     if (result.sent) await refresh()
   }, [memberId, refresh])
@@ -50,9 +50,21 @@ export function usePower(memberId: string) {
   useEffect(() => {
     void sync().then(refresh)
     const onOnline = () => void sync()
+    // the shell also sends queued entries (app opened, back online): keep the count and the log current
+    let waiting = pendingFor(memberId)
+    const onQueue = () => {
+      const now = pendingFor(memberId)
+      setPending(now)
+      if (now < waiting) void refresh()
+      waiting = now
+    }
     window.addEventListener('online', onOnline)
-    return () => window.removeEventListener('online', onOnline)
-  }, [sync, refresh])
+    window.addEventListener(QUEUE_EVENT, onQueue)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener(QUEUE_EVENT, onQueue)
+    }
+  }, [sync, refresh, memberId])
 
   /** Sends an op now; without internet keeps it on the phone. Returns 'saved' or 'queued'. */
   const submit = useCallback(async (op: QueuedOp): Promise<'saved' | 'queued'> => {
@@ -60,7 +72,7 @@ export function usePower(memberId: string) {
     setActionError(null)
     try {
       const outcome = await submitOp(op, memberId)
-      if (outcome === 'queued') setPending(loadQueue().length)
+      if (outcome === 'queued') setPending(pendingFor(memberId))
       return outcome
     } catch (e) {
       setActionError((e as Error).message)
