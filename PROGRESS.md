@@ -13,6 +13,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 5 | OBS remote | Mock OBS server, connect/reconnect, scenes, stream/record with hold-to-confirm, mute + meters, health strip | [plan](docs/superpowers/plans/2026-10-08-stage-5-obs.md) | Done against mock OBS — awaiting real OBS laptop |
 | 6 | Polish + launch | Renamed OC-HUB, app icon + splash, signed release APK with version numbers, in-app update banner + public APK download, web on Vercel, design finish review + DESIGN.md, whole-branch code review, merged to main | [plan](docs/superpowers/plans/2026-10-08-stage-6-launch.md) | Done — pilot pending ([pilot guide](docs/pilot.md)) |
 | 7 | Pilot feedback | Executives are admins, "can't make it" push to 500L, 12h generator alert, "service starts now" reminder, no duplicate announcements, published-week warnings, OBS drop banner, offline banner, APK download fix | [plan](docs/superpowers/plans/2026-10-08-stage-7-feedback.md) | Done |
+| 8 | Deep bug scan + equipment | 15 verified bugs and ~10 smaller ones fixed (foreground reload, silent generator stops, lost reminders, per-member offline queue, notification permission, wrong-week roster, register, dates, OBS address errors, …); Equipment tab (counts by unit: working / needs repair / damaged, history); reason for every generator start | — | Done |
 
 ## Decided after the pilot (8 Oct)
 
@@ -39,7 +40,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 
 - Dev walkthrough: `node scripts/seed-dev.mjs` seeds 10 dev members (writes git-ignored `.env.devtest.local`), then launch `rcf-devtest` (vite --mode devtest, port 5174). Never seed production.
 
-- Reminders: `send-reminders` edge function (FCM HTTP v1) called every 5 min by pg_cron (advance reminders, "starts now", 12h generator alert, scheduled announcements); secrets CRON_SECRET + FCM_SERVICE_ACCOUNT_B64 (Supabase), cron_secret + reminders_url (vault). Schedule script: `supabase/scripts/schedule-reminders.sql`.
+- Reminders: `send-reminders` edge function (FCM HTTP v1) called every 5 min by pg_cron (advance reminders, "starts now", 12h generator alert, scheduled announcements; 60 s pg_net timeout; a job that reaches nobody is retried next run); secrets CRON_SECRET + FCM_SERVICE_ACCOUNT_B64 (Supabase), cron_secret + reminders_url (vault). Schedule script: `supabase/scripts/schedule-reminders.sql`.
 
 - Power logging (interim): admins + 400L Power unit. Stage 3 adds whoever is on Power duty that week.
 - Levels are locked after sign-up (DB-enforced). Units only exist for 400L; 100–300L rotate weekly; 500L not rostered.
