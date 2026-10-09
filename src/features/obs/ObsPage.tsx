@@ -82,6 +82,7 @@ export default function ObsPage() {
           <p className="text-[0.95rem] leading-snug">
             <span className="block font-bold">Lost connection to OBS. Reconnecting…</span>
             Controls are paused until it's back. Check the OBS laptop is on the same Wi-Fi.
+            {actionError && <span className="mt-1.5 block font-semibold">{actionError}</span>}
           </p>
         </div>
       ) : (s.error || actionError) && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{actionError ?? s.error}</p>}

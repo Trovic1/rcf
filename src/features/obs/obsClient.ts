@@ -57,6 +57,8 @@ export class ObsController {
   private config: ObsConfig | null = null
   private manual = false
   private retries = 0
+  /** Reconnect only after this address has worked once; a first failure is a wrong address or OBS not ready. */
+  private everConnected = false
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private pollTimer: ReturnType<typeof setInterval> | null = null
   private readonly retryBaseMs: number
@@ -86,6 +88,7 @@ export class ObsController {
     this.manual = false
     this.config = config
     this.retries = 0
+    this.everConnected = false
     await this.attempt()
   }
 
@@ -112,10 +115,10 @@ export class ObsController {
     this.socket = socket
     this.listen(socket)
     try {
-      await socket.connect(wsUrl(this.config.host, this.config.port), this.config.password || undefined, {
+      await this.timed(socket.connect(wsUrl(this.config.host, this.config.port), this.config.password || undefined, {
         rpcVersion: 1,
         eventSubscriptions: EventSubscription.All | EventSubscription.InputVolumeMeters,
-      })
+      }))
     } catch (e) {
       if (socket !== this.socket) return
       const code = (e as { code?: number }).code
@@ -124,18 +127,40 @@ export class ObsController {
         this.set({ ...INITIAL, status: 'error', error: 'Wrong OBS password. Check Tools → WebSocket Server Settings on the OBS laptop.' })
         return
       }
-      this.scheduleRetry()
+      this.socket = null
+      void socket.disconnect().catch(() => undefined)
+      this.lost()
       return
     }
     if (socket !== this.socket) return
     this.retries = 0
+    this.everConnected = true
     try {
       await this.load()
     } catch {
       // a half-loaded session will be refreshed by the next poll or event
     }
+    // the link may have dropped, or the user disconnected, while loading
+    if (socket !== this.socket || this.manual) return
+    this.clearTimers()
     this.set({ status: 'connected', error: null })
     this.pollTimer = setInterval(() => void this.poll(), this.pollMs)
+  }
+
+  /** A connection failed or dropped: reconnect if this address has worked before, otherwise say what to check. */
+  private lost(reason?: string) {
+    if (this.manual) return
+    if (!this.everConnected) {
+      this.clearTimers()
+      const where = this.config ? `${this.config.host}:${this.config.port}` : 'that address'
+      this.set({
+        ...INITIAL,
+        status: 'error',
+        error: `Can't reach OBS at ${where}. Check the address, that OBS is open with the WebSocket server on, and that this phone is on the same Wi-Fi.`,
+      })
+      return
+    }
+    this.scheduleRetry(reason)
   }
 
   private scheduleRetry(reason?: string) {
@@ -152,7 +177,7 @@ export class ObsController {
     socket.on('ConnectionClosed', (err) => {
       if (!mine() || this.manual || err.code === AUTH_FAILED) return
       this.socket = null
-      this.scheduleRetry()
+      this.lost()
     })
     socket.on('CurrentProgramSceneChanged', ({ sceneName }) => mine() && this.set({ program: sceneName }))
     socket.on('SceneListChanged', () => mine() && void this.loadScenes())
@@ -221,7 +246,7 @@ export class ObsController {
     if (socket !== this.socket) return
     this.socket = null
     void socket.disconnect().catch(() => {})
-    this.scheduleRetry(LOST)
+    this.lost(LOST)
   }
 
   private async poll() {

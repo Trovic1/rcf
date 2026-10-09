@@ -90,3 +90,11 @@ test('notices when OBS stops answering on a half-dead Wi-Fi link, and recovers',
   await until(obs, (x) => x.status === 'connected', 8000)
   obs.disconnect()
 })
+
+test('a first connection to a wrong address says so plainly and stops, instead of "reconnecting" forever', async () => {
+  const obs = new ObsController({ retryBaseMs: 100 })
+  await obs.connect({ host: 'localhost', port: 4497, password: 'secret' }) // nothing listens here
+  const s = await until(obs, (x) => x.status === 'error' || x.status === 'reconnecting', 5000)
+  expect(s.status).toBe('error')
+  expect(s.error).toMatch(/Can't reach OBS at localhost:4497/)
+})

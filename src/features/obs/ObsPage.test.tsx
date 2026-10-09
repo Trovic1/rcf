@@ -96,3 +96,17 @@ test('a drop is announced even before OBS gives a reason', () => {
   show({ ...connected, status: 'reconnecting', error: null })
   expect(screen.getByRole('alert')).toHaveTextContent(/Lost connection to OBS/)
 })
+
+test('a failed action is still shown while it reconnects (e.g. go-live may not have happened)', async () => {
+  vi.mocked(obs.startStream).mockRejectedValueOnce(new Error('OBS did not respond, so that may not have happened. Reconnecting…'))
+  vi.useFakeTimers()
+  vi.mocked(useObs).mockReturnValue(connected)
+  const { rerender } = render(<ObsPage />)
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Hold to go live' }))
+  await act(async () => { vi.advanceTimersByTime(1300) })
+  vi.useRealTimers()
+  vi.mocked(useObs).mockReturnValue({ ...connected, status: 'reconnecting' })
+  rerender(<ObsPage />)
+  expect(await screen.findByText(/may not have happened/)).toBeInTheDocument()
+  expect(screen.getByText(/Lost connection to OBS/)).toBeInTheDocument()
+})

@@ -32,7 +32,8 @@ export default function HoldButton({ label, onConfirm, disabled = false, tone = 
     setHolding(false)
   }
 
-  useEffect(() => cancel, [])
+  // a hold in progress is dropped if the button turns into another action or becomes unavailable
+  useEffect(() => cancel, [label, disabled])
 
   const colours = {
     primary: 'bg-yellow text-navy',

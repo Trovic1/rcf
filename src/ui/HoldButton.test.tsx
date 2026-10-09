@@ -42,3 +42,16 @@ test('does nothing while disabled', () => {
   act(() => vi.advanceTimersByTime(2000))
   expect(onConfirm).not.toHaveBeenCalled()
 })
+
+test('a hold is cancelled if the button becomes disabled or turns into a different action mid-hold', () => {
+  vi.useFakeTimers()
+  const first = vi.fn()
+  const second = vi.fn()
+  const { rerender } = render(<HoldButton label="Hold to go live" onConfirm={first} />)
+  fireEvent.pointerDown(screen.getByRole('button'))
+  rerender(<HoldButton label="Hold to end stream" onConfirm={second} />)
+  act(() => vi.advanceTimersByTime(1500))
+  expect(first).not.toHaveBeenCalled()
+  expect(second).not.toHaveBeenCalled()
+  vi.useRealTimers()
+})
