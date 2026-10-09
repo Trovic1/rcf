@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { forgetPushToken } from '../push'
 import { supabase } from '../supabase'
@@ -34,14 +34,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
+  // which user the shown member belongs to, and a counter so a slow lookup can't overwrite a newer one
+  const loadedFor = useRef<string | null>(null)
+  const latest = useRef(0)
+
   const loadMember = useCallback(async (s: Session | null) => {
+    const ticket = ++latest.current
     if (!s) {
+      loadedFor.current = null
       localStorage.removeItem(MEMBER_KEY)
       setMember(null)
       setError(false)
       return
     }
     const { data, error: fetchError } = await supabase.from('members').select('*').eq('id', s.user.id).maybeSingle()
+    if (ticket !== latest.current) return
+    loadedFor.current = s.user.id
     if (fetchError) {
       const saved = savedMember(s.user.id)
       setError(!saved)
@@ -59,11 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s)
       if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return
+      // Supabase repeats SIGNED_IN every time the app comes back to the foreground: same person, nothing to reload
+      if (event === 'SIGNED_IN' && s && s.user.id === loadedFor.current) return
       setLoading(true)
       // Supabase advises not awaiting other supabase calls inside this callback.
       setTimeout(async () => {
+        const ticket = latest.current + 1
         await loadMember(s)
-        setLoading(false)
+        if (ticket === latest.current) setLoading(false)
       }, 0)
     })
     return () => data.subscription.unsubscribe()
