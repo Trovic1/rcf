@@ -34,6 +34,16 @@ export async function fetchPreviousAssignments(weekStart: string): Promise<Assig
   return check(await supabase.from('roster_assignments').select('*').eq('week_start', addDays(weekStart, -7))) as Assignment[]
 }
 
+/** How many times each member has been at Northgate in weeks before this one. */
+export async function fetchNorthgateCounts(weekStart: string): Promise<Record<string, number>> {
+  const rows = check(
+    await supabase.from('roster_assignments').select('member_id').eq('northgate', true).lt('week_start', weekStart),
+  ) as Array<Pick<Assignment, 'member_id'>>
+  const counts: Record<string, number> = {}
+  for (const r of rows) counts[r.member_id] = (counts[r.member_id] ?? 0) + 1
+  return counts
+}
+
 /** Approved members who can be rostered. */
 export async function fetchRosterMembers(): Promise<RosterMember[]> {
   return check(

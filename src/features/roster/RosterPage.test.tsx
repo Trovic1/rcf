@@ -13,7 +13,7 @@ vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../../lib/share', () => ({ shareText: vi.fn() }))
 vi.mock('./attendanceApi', () => ({ fetchMyUnavailability: vi.fn().mockResolvedValue([]), markUnavailable: vi.fn(), withdrawUnavailable: vi.fn() }))
 vi.mock('./api', () => ({
-  fetchWeek: vi.fn(), fetchPreviousAssignments: vi.fn(), fetchRosterMembers: vi.fn(), fetchServiceTimes: vi.fn(),
+  fetchWeek: vi.fn(), fetchPreviousAssignments: vi.fn(), fetchRosterMembers: vi.fn(), fetchServiceTimes: vi.fn(), fetchNorthgateCounts: vi.fn(),
   createDraftWeek: vi.fn(), replaceAssignments: vi.fn(), updateAssignment: vi.fn(), addAssignment: vi.fn(),
   setEventTime: vi.fn(), publishWeek: vi.fn(), deleteWeek: vi.fn(),
 }))
@@ -45,6 +45,7 @@ function setup(role: Member['role'], data: api.WeekData) {
   vi.mocked(api.fetchPreviousAssignments).mockResolvedValue([])
   vi.mocked(api.fetchRosterMembers).mockResolvedValue(members)
   vi.mocked(api.fetchServiceTimes).mockResolvedValue(times)
+  vi.mocked(api.fetchNorthgateCounts).mockResolvedValue({})
   for (const fn of [api.createDraftWeek, api.updateAssignment, api.publishWeek, api.replaceAssignments, api.setEventTime]) {
     vi.mocked(fn).mockReset().mockResolvedValue()
   }
@@ -80,6 +81,19 @@ test('an executive creates the week from a shuffle with its four events', async 
   expect(drafts).toHaveLength(members.length)
   expect(drafts.find((d) => d.member_id === 'x2')?.unit).toBe('sound')
   expect(evs.map((e) => e.kind)).toEqual(['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting'])
+  const northgate = drafts.filter((d) => d.northgate).map((d) => d.member_id)
+  expect(northgate).toHaveLength(4)
+  expect(northgate).toContain('ex') // the only 500L
+})
+
+test('an executive picks a new random Northgate team for the week', async () => {
+  setup('executive', draft)
+  const manage = await screen.findByRole('region', { name: 'Manage roster' })
+  await userEvent.click(within(manage).getByRole('button', { name: /New Northgate team/ }))
+  const [week, drafts] = vi.mocked(api.replaceAssignments).mock.calls.at(-1)!
+  expect(week).toBe(ws)
+  expect(drafts).toHaveLength(assignments.length)
+  expect(drafts.filter((d) => d.northgate).map((d) => d.member_id)).toContain('ex')
 })
 
 test('an executive edits a unit and publishes the draft', async () => {

@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { Send, Shuffle, Trash2, UserPlus } from 'lucide-react'
+import { Church, Send, Shuffle, Trash2, UserPlus } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { FIXED_UNIT_LEVEL, UNITS, UNIT_LABELS, type Level, type Unit } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import { lagosTime } from '../../ui/format'
 import {
-  addAssignment, createDraftWeek, deleteWeek, fetchPreviousAssignments, fetchServiceTimes, publishWeek, replaceAssignments,
+  addAssignment, createDraftWeek, deleteWeek, fetchNorthgateCounts, fetchPreviousAssignments, fetchServiceTimes, publishWeek, replaceAssignments,
   setEventTime, updateAssignment, type RosterMember, type WeekData,
 } from './api'
-import { northgateWarnings, shuffleWeek, type DraftAssignment } from './shuffle'
+import { northgateWarnings, pickNorthgate, shuffleWeek, type DraftAssignment } from './shuffle'
 import { addDays, lagosInstant, weekEvents } from './weeks'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
@@ -43,8 +43,17 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
   }
 
   async function create() {
-    const [previous, times] = await Promise.all([fetchPreviousAssignments(weekStart), fetchServiceTimes()])
-    await createDraftWeek(weekStart, member!.id, shuffleWeek(members, previous), weekEvents(weekStart, times, times.meeting_time))
+    const [previous, times, counts] = await Promise.all([fetchPreviousAssignments(weekStart), fetchServiceTimes(), fetchNorthgateCounts(weekStart)])
+    const northgate = new Set(pickNorthgate(members, counts))
+    const drafts = shuffleWeek(members, previous).map((d) => ({ ...d, northgate: northgate.has(d.member_id) }))
+    await createDraftWeek(weekStart, member!.id, drafts, weekEvents(weekStart, times, times.meeting_time))
+  }
+
+  async function repickNorthgate() {
+    if (published && !window.confirm('This week is already published. Pick a new random Northgate team anyway?')) return
+    const onWeek = new Set(data.assignments.map((a) => a.member_id))
+    const northgate = new Set(pickNorthgate(members.filter((m) => onWeek.has(m.id)), await fetchNorthgateCounts(weekStart)))
+    await replaceAssignments(weekStart, data.assignments.map((a) => ({ member_id: a.member_id, unit: a.unit, northgate: northgate.has(a.member_id) })))
   }
 
   async function reshuffle() {
@@ -73,7 +82,7 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
         <button className="btn btn-primary w-full" disabled={busy || members.length === 0} onClick={() => void run(create)}>
           <Shuffle aria-hidden="true" size={17} strokeWidth={2.5} /> Create this week's roster
         </button>
-        <p className="px-1 text-sm text-ink-2">400L stay in their units, 100–300L are shuffled evenly (no repeat of last week), and 500L are free. You can change anything before publishing.</p>
+        <p className="px-1 text-sm text-ink-2">400L stay in their units, 100–300L are shuffled evenly (no repeat of last week), and 500L are free. Northgate gets 4 at random (one 500L, at most 2 per level, whoever has gone least first). You can change anything before publishing.</p>
       </section>
     )
   }
@@ -163,15 +172,18 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
 
       <div className="grid grid-cols-2 gap-3">
         <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run(reshuffle)}>
-          <Shuffle aria-hidden="true" size={15} /> Reshuffle
+          <Shuffle aria-hidden="true" size={15} /> Reshuffle units
+        </button>
+        <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run(repickNorthgate)}>
+          <Church aria-hidden="true" size={15} /> New Northgate team
         </button>
         {published ? (
-          <button className="btn btn-ghost btn-sm !text-void" disabled={busy}
+          <button className="btn btn-ghost btn-sm col-span-2 !text-void" disabled={busy}
             onClick={() => window.confirm(DELETE_WARNING) && void run(() => deleteWeek(weekStart))}>
             <Trash2 aria-hidden="true" size={15} /> Delete week
           </button>
         ) : (
-          <button className="btn btn-primary btn-sm" disabled={busy}
+          <button className="btn btn-primary btn-sm col-span-2" disabled={busy}
             onClick={() => void run(async () => { await publishWeek(weekStart, member!.id); setJustPublished(true) })}>
             <Send aria-hidden="true" size={15} /> Publish
           </button>

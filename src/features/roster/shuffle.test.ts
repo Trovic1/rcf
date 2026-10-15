@@ -1,5 +1,5 @@
 import type { Level, Unit } from '../../lib/types'
-import { northgateWarnings, rosterWhatsapp, shuffleWeek } from './shuffle'
+import { northgateWarnings, pickNorthgate, rosterWhatsapp, shuffleWeek } from './shuffle'
 import type { Assignment, RosterEvent } from './types'
 import { addDays, weekEvents, weekLabel, weekStartFor } from './weeks'
 
@@ -82,12 +82,68 @@ describe('northgateWarnings', () => {
   it('is quiet for a good team', () => {
     expect(northgateWarnings(pick('a', 'b', 'c'), levels, names)).toEqual([])
   })
+  it('flags more than 2 from one level', () => {
+    expect(northgateWarnings(pick('a', 'b', 'e', 'f'), { ...levels, f: 300 }, { ...names, f: 'Femi' })).toEqual([
+      'More than 2 from 300L at Northgate.',
+    ])
+  })
   it('flags too many, no 500L, and 100L', () => {
     expect(northgateWarnings(pick('b', 'c', 'd', 'e', 'b'), levels, names)).toEqual([
       'Northgate takes at most 4 people.',
       'No 500L picked for Northgate.',
+      'More than 2 from 300L at Northgate.',
       'Dayo is 100L.',
     ])
+  })
+})
+
+describe('pickNorthgate', () => {
+  const pool = [
+    m('a1', 500), m('a2', 500), m('a3', 500),
+    m('b1', 400, 'sound'), m('b2', 400, 'stage'), m('b3', 400, 'power'),
+    m('c1', 300), m('c2', 300), m('c3', 300),
+    m('d1', 200), m('d2', 200),
+    m('e1', 100), m('e2', 100),
+  ]
+  const level = (id: string) => pool.find((p) => p.id === id)!.level
+
+  it('picks 4: at least one 500L, never 100L, at most 2 per level', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const team = pickNorthgate(pool, {}, seeded(seed))
+      expect(team).toHaveLength(4)
+      expect(new Set(team).size).toBe(4)
+      expect(team.some((id) => level(id) === 500)).toBe(true)
+      expect(team.some((id) => level(id) === 100)).toBe(false)
+      const perLevel = new Map<number, number>()
+      for (const id of team) perLevel.set(level(id), (perLevel.get(level(id)) ?? 0) + 1)
+      expect(Math.max(...perLevel.values())).toBeLessThanOrEqual(2)
+    }
+  })
+
+  it('is random: different seeds give different teams', () => {
+    const teams = new Set(Array.from({ length: 30 }, (_, i) => pickNorthgate(pool, {}, seeded(i + 1)).sort().join()))
+    expect(teams.size).toBeGreaterThan(5)
+  })
+
+  it('gives everyone a turn before anyone goes twice', () => {
+    const counts: Record<string, number> = {}
+    const eligible = pool.filter((p) => p.level !== 100)
+    const rng = seeded(7)
+    // 11 eligible, 4 a week: within 3 weeks everyone has gone at least once
+    for (let week = 0; week < 3; week++) for (const id of pickNorthgate(pool, counts, rng)) counts[id] = (counts[id] ?? 0) + 1
+    for (const p of eligible) expect(counts[p.id] ?? 0).toBeGreaterThanOrEqual(1)
+    expect(Math.max(...Object.values(counts))).toBeLessThanOrEqual(2)
+  })
+
+  it('prefers whoever has gone least', () => {
+    const counts = { a1: 3, a2: 3, a3: 0, b1: 5, b2: 5, b3: 5, c1: 5, c2: 0, c3: 5, d1: 0, d2: 5 }
+    const team = pickNorthgate(pool, counts, seeded(3))
+    expect(team).toEqual(expect.arrayContaining(['a3', 'c2', 'd1']))
+  })
+
+  it('copes with a small pool', () => {
+    expect(pickNorthgate([m('a1', 500), m('e1', 100)], {}, seeded(1))).toEqual(['a1'])
+    expect(pickNorthgate([m('c1', 300), m('c2', 300), m('c3', 300)], {}, seeded(1))).toHaveLength(2)
   })
 })
 
