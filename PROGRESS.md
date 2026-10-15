@@ -14,6 +14,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 6 | Polish + launch | Renamed OC-HUB, app icon + splash, signed release APK with version numbers, in-app update banner + public APK download, web on Vercel, design finish review + DESIGN.md, whole-branch code review, merged to main | [plan](docs/superpowers/plans/2026-10-08-stage-6-launch.md) | Done — pilot pending ([pilot guide](docs/pilot.md)) |
 | 7 | Pilot feedback | Executives are admins, "can't make it" push to 500L, 12h generator alert, "service starts now" reminder, no duplicate announcements, published-week warnings, OBS drop banner, offline banner, APK download fix | [plan](docs/superpowers/plans/2026-10-08-stage-7-feedback.md) | Done |
 | 8 | Deep bug scan + equipment | 15 verified bugs and ~10 smaller ones fixed (foreground reload, silent generator stops, lost reminders, per-member offline queue, notification permission, wrong-week roster, register, dates, OBS address errors, …); Equipment tab (counts by unit: working / needs repair / damaged, history); reason for every generator start | — | Done |
+| 9 | Random Northgate | Northgate team picked at random when a week is created: 4 a week, always one 500L, at most 2 per level, no 100L, whoever has gone least first; "New Northgate team" button; warning for >2 per level. Released as 1.0.26 | — | Done |
 
 ## Decided after the pilot (8 Oct)
 
@@ -27,7 +28,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 - [x] GitHub repo created (private) + Actions secrets added
 - [x] Firebase project for push notifications (Stage 3)
 - [ ] OBS laptop: WebSocket server enabled + fixed IP (Stage 5) — see docs/pilot.md §6
-- [ ] Back up `Documents/oc-hub-release-key/` (release signing key + password) to Google Drive
+- [x] Back up `Documents/oc-hub-release-key/` (release signing key + password) to Google Drive (`oc-hub-release-key-backup.zip`, 15 Oct)
 
 ## Notes / decisions
 
