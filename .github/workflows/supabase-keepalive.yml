@@ -1,0 +1,46 @@
+# Free Supabase projects pause after 7 days with no activity.
+# This pings each project every 3 days so they stay awake.
+# Needs repo secrets (Settings → Secrets and variables → Actions):
+#   DEV_SUPABASE_URL, DEV_SUPABASE_ANON_KEY    (rcf-media-dev)
+#   PROD_SUPABASE_URL, PROD_SUPABASE_ANON_KEY  (optional, live project)
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping projects
+        env:
+          DEV_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          DEV_KEY: ${{ secrets.DEV_SUPABASE_ANON_KEY }}
+          PROD_URL: ${{ secrets.PROD_SUPABASE_URL }}
+          PROD_KEY: ${{ secrets.PROD_SUPABASE_ANON_KEY }}
+        run: |
+          set -u
+          pinged=0
+          for env in DEV PROD; do
+            url_var="${env}_URL"; key_var="${env}_KEY"
+            url="${!url_var}"; key="${!key_var}"
+            if [ -z "$url" ] || [ -z "$key" ]; then
+              echo "$env: secrets not set, skipping"; continue
+            fi
+            # A real query hits Postgres, which counts as activity (RLS may return []).
+            code=$(curl -s -o /dev/null -w '%{http_code}' \
+              "${url%/}/rest/v1/members?select=id&limit=1" \
+              -H "apikey: $key" -H "Authorization: Bearer $key")
+            echo "$env: HTTP $code"
+            if [ "$code" -ge 400 ]; then
+              echo "::error::$env ping failed (HTTP $code). Project may already be paused — restore it in the Supabase dashboard."
+              exit 1
+            fi
+            pinged=$((pinged + 1))
+          done
+          if [ "$pinged" -eq 0 ]; then
+            echo "::error::No Supabase secrets set; nothing was pinged."
+            exit 1
+          fi
