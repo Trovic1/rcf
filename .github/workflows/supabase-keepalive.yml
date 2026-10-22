@@ -37,8 +37,11 @@ jobs:
               -H "apikey: $key" -H "Authorization: Bearer $key")
             echo "$env: HTTP $code"
             echo "$env response: $(head -c 300 /tmp/body)"
-            if [ "$code" -ge 400 ]; then
-              echo "::error::$env ping failed (HTTP $code). Project may already be paused — restore it in the Supabase dashboard."
+            # "permission denied" (RLS/grants) still reached Postgres, so it counts.
+            # Fail only when the DB wasn't reached: no response, 5xx (paused/down),
+            # or a PostgREST-level error (PGRST*, e.g. bad URL).
+            if [ "$code" = "000" ] || [ "$code" -ge 500 ] || grep -q '"PGRST' /tmp/body; then
+              echo "::error::$env ping failed (HTTP $code). Check the URL secret, or restore the project in the Supabase dashboard if it's paused."
               exit 1
             fi
             pinged=$((pinged + 1))
