@@ -29,9 +29,11 @@ jobs:
             if [ -z "$url" ] || [ -z "$key" ]; then
               echo "$env: secrets not set, skipping"; continue
             fi
+            # Accept the URL with or without a trailing /rest/v1/.
+            url="${url%/}"; url="${url%/rest/v1}"
             # A real query hits Postgres, which counts as activity (RLS may return []).
             code=$(curl -s -o /tmp/body -w '%{http_code}' \
-              "${url%/}/rest/v1/members?select=id&limit=1" \
+              "$url/rest/v1/members?select=id&limit=1" \
               -H "apikey: $key" -H "Authorization: Bearer $key")
             echo "$env: HTTP $code"
             echo "$env response: $(head -c 300 /tmp/body)"
