@@ -30,10 +30,11 @@ jobs:
               echo "$env: secrets not set, skipping"; continue
             fi
             # A real query hits Postgres, which counts as activity (RLS may return []).
-            code=$(curl -s -o /dev/null -w '%{http_code}' \
+            code=$(curl -s -o /tmp/body -w '%{http_code}' \
               "${url%/}/rest/v1/members?select=id&limit=1" \
               -H "apikey: $key" -H "Authorization: Bearer $key")
             echo "$env: HTTP $code"
+            echo "$env response: $(head -c 300 /tmp/body)"
             if [ "$code" -ge 400 ]; then
               echo "::error::$env ping failed (HTTP $code). Project may already be paused — restore it in the Supabase dashboard."
               exit 1
