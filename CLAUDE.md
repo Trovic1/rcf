@@ -7,6 +7,8 @@
 - Do not add Claude as a repository collaborator.
 - Make commits under the repo owner's identity, not as "Claude": before committing, run
   `git config user.name "Trovic1"` and `git config user.email "157713531+Trovic1@users.noreply.github.com"`.
+- Push straight to `main`. Do not create `claude/...` (or other) branches or pull requests unless the owner asks.
+  Before pushing, run `npm test` and `npm run build` when app code changed, so `main` stays green.
 
 ## Build log (always)
 

@@ -6,6 +6,12 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-10-22 — Push straight to main
+
+- `CLAUDE.md`: new rule to push straight to `main` (no `claude/...` branches or PRs unless asked), running
+  `npm test` and `npm run build` first when app code changed.
+- Docs only; no app release.
+
 ## 2026-10-22 — Supabase keep-alive, commit rules, build log
 
 **Why:** the free-tier dev project `rcf-media-dev` (ref `smucyepuvpoliieovixa`) was auto-paused after 7 idle days.
