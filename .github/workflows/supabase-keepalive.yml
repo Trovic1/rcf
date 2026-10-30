@@ -1,5 +1,8 @@
-# Free Supabase projects pause after 7 days with no activity.
-# This pings each project every 3 days so they stay awake.
+# Free Supabase projects pause when they get too little *successful* database activity in a week
+# ("a few user requests to the database each day"). Refused queries (401 permission denied) did not count:
+# rcf-media-dev paused on 29 Oct even though this workflow ran on 25 and 28 Oct.
+# So this now runs 3 times a day and calls the public.is_approved() function, which anon may execute:
+# it runs a real query on members and answers 200 `false` for anon, so no data is exposed.
 # Needs repo secrets (Settings → Secrets and variables → Actions):
 #   DEV_SUPABASE_URL, DEV_SUPABASE_ANON_KEY    (rcf-media-dev)
 #   PROD_SUPABASE_URL, PROD_SUPABASE_ANON_KEY  (optional, live project)
@@ -7,7 +10,7 @@ name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: "17 6 */3 * *"
+    - cron: "17 */8 * * *"
   workflow_dispatch:
 
 jobs:
@@ -22,7 +25,7 @@ jobs:
           PROD_KEY: ${{ secrets.PROD_SUPABASE_ANON_KEY }}
         run: |
           set -u
-          pinged=0
+          pinged=0; failed=0
           for env in DEV PROD; do
             url_var="${env}_URL"; key_var="${env}_KEY"
             url="${!url_var}"; key="${!key_var}"
@@ -31,22 +34,21 @@ jobs:
             fi
             # Accept the URL with or without a trailing /rest/v1/.
             url="${url%/}"; url="${url%/rest/v1}"
-            # A real query hits Postgres, which counts as activity (RLS may return []).
-            code=$(curl -s -o /tmp/body -w '%{http_code}' \
-              "$url/rest/v1/members?select=id&limit=1" \
-              -H "apikey: $key" -H "Authorization: Bearer $key")
+            code=$(curl -s -o /tmp/body -w '%{http_code}' -X POST \
+              "$url/rest/v1/rpc/is_approved" \
+              -H "apikey: $key" -H "Authorization: Bearer $key" \
+              -H "Content-Type: application/json" -d '{}')
             echo "$env: HTTP $code"
             echo "$env response: $(head -c 300 /tmp/body)"
-            # "permission denied" (RLS/grants) still reached Postgres, so it counts.
-            # Fail only when the DB wasn't reached: no response, 5xx (paused/down),
-            # or a PostgREST-level error (PGRST*, e.g. bad URL).
-            if [ "$code" = "000" ] || [ "$code" -ge 500 ] || grep -q '"PGRST' /tmp/body; then
-              echo "::error::$env ping failed (HTTP $code). Check the URL secret, or restore the project in the Supabase dashboard if it's paused."
-              exit 1
+            # Only a successful query counts as activity.
+            if [ "$code" != "200" ]; then
+              echo "::error::$env ping failed (HTTP $code). If the project is paused, restore it in the Supabase dashboard; otherwise check the URL/key secrets."
+              failed=$((failed + 1)); continue
             fi
             pinged=$((pinged + 1))
           done
-          if [ "$pinged" -eq 0 ]; then
+          if [ "$pinged" -eq 0 ] && [ "$failed" -eq 0 ]; then
             echo "::error::No Supabase secrets set; nothing was pinged."
             exit 1
           fi
+          [ "$failed" -eq 0 ]

@@ -6,6 +6,22 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-10-30 — Keep-alive fix: successful queries, 3 times a day
+
+**Why:** `rcf-media-dev` was paused again on 29 Oct 09:11 although the keep-alive ran green on 25 and 28 Oct.
+Supabase counts "sufficient user database activity" (a few requests a day); the old ping was refused by RLS
+(HTTP 401, 42501), which evidently does not count, and every 3 days was too rare.
+
+**Changes**
+- `.github/workflows/supabase-keepalive.yml`: now `POST /rest/v1/rpc/is_approved` (anon may execute it; runs a
+  real query on `members`, returns 200 `false`, no data exposed). Schedule `17 */8 * * *` (3 times a day).
+  Only HTTP 200 counts as success; one failing project no longer stops the other from being pinged.
+- `CLAUDE.md` project map updated.
+
+**Checks:** see the run notes below this entry once tested. Dev must be restored by hand first.
+
+**App release:** none (workflow and docs only).
+
 ## 2026-10-22 — Push straight to main
 
 - `CLAUDE.md`: new rule to push straight to `main` (no `claude/...` branches or PRs unless asked), running

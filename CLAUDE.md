@@ -48,4 +48,5 @@ Build and release:
   Vercel deploys the website from `main` automatically.
 - In-app update banner: only after publishing with `node scripts/publish-release.mjs <apk> <run-number> "notes"`
   (writes `latest.json` to the prod `releases` bucket). Publish only when app code changed.
-- `.github/workflows/supabase-keepalive.yml` pings both Supabase projects every 3 days so free projects don't pause.
+- `.github/workflows/supabase-keepalive.yml` calls `rpc/is_approved` on both Supabase projects 3 times a day so free projects don't pause
+  (only successful queries count as activity; refused 401 queries did not).
