@@ -20,7 +20,7 @@ Supabase counts "sufficient user database activity" (a few requests a day); the 
 
 **Checks:** keep-alive run 41052049603 stopped at DEV (curl exit 6: a paused project's host doesn't resolve) →
 fixed so one unreachable project doesn't stop the other. Run 41052097501: PROD HTTP 200 `false` (new ping works);
-DEV HTTP 000 because it is still paused (run marked failed on purpose). Follow-up: restore dev, rerun, confirm 200.
+DEV HTTP 000 because it is still paused (run marked failed on purpose). Dev restored by hand; run 41053119253: DEV and PROD both HTTP 200 `false` (green).
 
 **App release:** none (workflow and docs only).
 
