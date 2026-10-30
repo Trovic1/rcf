@@ -37,8 +37,8 @@ jobs:
             code=$(curl -s -o /tmp/body -w '%{http_code}' -X POST \
               "$url/rest/v1/rpc/is_approved" \
               -H "apikey: $key" -H "Authorization: Bearer $key" \
-              -H "Content-Type: application/json" -d '{}')
-            echo "$env: HTTP $code"
+              -H "Content-Type: application/json" -d '{}' || true)
+            code="${code:-000}"; echo "$env: HTTP $code"
             echo "$env response: $(head -c 300 /tmp/body)"
             # Only a successful query counts as activity.
             if [ "$code" != "200" ]; then
