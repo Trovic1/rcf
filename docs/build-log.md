@@ -59,9 +59,11 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 - GitHub Actions Android run #51 (5677e52, id 43014358544): green, APK 5.8 MB. Vercel: success.
 
-**App release:** needed — pending: after deploy steps 1–4, `Remove-Item -Recurse -Force dist-apk`,
-`gh run download 43014358544 -n oc-hub-apk -D dist-apk`,
-`node scripts/publish-release.mjs dist-apk/app-release.apk 51 "Birthdays, fault reports, read receipts and more"`.
+**Deployed 2026-11-11:** migration applied to dev and prod; VAPID secrets set on prod by `make-vapid-keys.mjs`
+(owner backed up `vapid-keys.local.json`); `send-reminders` deployed (live `vapid-key` answers with the new key);
+`/sw.js` served by Vercel. **App release:** published 1.0.51 (run #51); `latest.json` checked (versionCode 51).
+Follow-ups: try on phones (birthday, fault push, nudge, iPhone Home Screen reminders). Note: npm echoes the
+`secrets set` command, so the private key shows in the terminal; harmless alone, don't share screenshots of it.
 
 ## 2026-11-11 — OBS: connect by scanning the QR code
 

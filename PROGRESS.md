@@ -19,7 +19,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 11 | Add duty to calendar | "Add to calendar" on Home's next duty and each upcoming roster service: Google Calendar on Android, .ics download (with a 1-hour alert) on the website/iPhone; title names the service and your post | — | Done — released as 1.0.43 |
 | 12 | Dark mode | Appearance switch (System / Light / Dark) on Home's Member pass, remembered per phone; follows the phone's setting by default; same navy + yellow brand on dark stock | — | Done — released as 1.0.48 |
 | 13 | OBS QR connect | "Scan OBS QR code" on the OBS Connect card (Android app): scans OBS's Show Connect Info QR (`obsws://IP:PORT/PASSWORD`) with Google's code scanner (no camera permission), fills the details and connects | — | Done — released as 1.0.48 |
-| 14 | Team features | Read receipts + nudge (executives), birthdays (sign-up / Home, push on the day), report a fault (photo, push to executives/admins, mark fixed), generator service-due push, monthly power report push, reminders on the website/iPhone (Web Push) | — | Built; needs migration + VAPID keys + function deploy + APK release (see docs/build-log.md) |
+| 14 | Team features | Read receipts + nudge (executives), birthdays (sign-up / Home, push on the day), report a fault (photo, push to executives/admins, mark fixed), generator service-due push, monthly power report push, reminders on the website/iPhone (Web Push) | — | Done — released as 1.0.51 |
 
 ## Decided after the pilot (8 Oct)
 
