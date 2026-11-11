@@ -26,7 +26,10 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 - `npm test`: 285 passed (9 new: QR parsing and the scan button flows). `npm run build`: OK. `npx cap sync android`: OK.
 - The native scanner can only be tried on a phone: check after release (first scan may say "getting the scanner
   ready" while Play services downloads it).
-- GitHub Actions / Vercel: see below once they finish.
+- Android run #47 (faf3e6c) green, plugin present in the APK, but the APK grew 4.9 MB → 27 MB: ML Kit's bundled
+  barcode model (`libbarhopper_v3.so` for 4 ABIs, ~20 MB). Fix: `android/build.gradle` substitutes
+  `com.google.mlkit:barcode-scanning` with the same API from Play services
+  (`com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1`). Result: see next line.
 
 **App release:** needed (with dark mode) — pending.
 
