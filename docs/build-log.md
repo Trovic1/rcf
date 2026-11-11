@@ -29,9 +29,13 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 - Android run #47 (faf3e6c) green, plugin present in the APK, but the APK grew 4.9 MB → 27 MB: ML Kit's bundled
   barcode model (`libbarhopper_v3.so` for 4 ABIs, ~20 MB). Fix: `android/build.gradle` substitutes
   `com.google.mlkit:barcode-scanning` with the same API from Play services
-  (`com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1`). Result: see next line.
+  (`com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1`). Android run #48 (efa8248, id 43009868231)
+  green: APK 5.8 MB, no `libbarhopper`, scanner plugin + `GmsBarcodeScanning` + `barcode_ui` meta-data present.
+  Vercel: success.
 
-**App release:** needed (with dark mode) — pending.
+**App release:** needed (dark mode + OBS QR, run #48) — pending: `Remove-Item -Recurse -Force dist-apk`,
+`gh run download 43009868231 -n oc-hub-apk -D dist-apk`,
+`node scripts/publish-release.mjs dist-apk/app-release.apk 48 "Dark mode and OBS QR connect"`.
 
 ## 2026-11-11 — Dark mode
 
@@ -54,7 +58,7 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 - Looked at sign-in, Home, Roster (with a special service) and Power in light and dark in Chromium (Playwright,
   sample data): readable, brand colours intact, light mode unchanged.
 
-**App release:** needed — will ship together with the OBS QR scanner.
+**App release:** shipped together with the OBS QR scanner (run #48).
 
 ## 2026-11-11 — Add duty to calendar; newest APK kept in the project folder
 
