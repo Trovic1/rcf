@@ -17,8 +17,8 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 9 | Random Northgate | Northgate team picked at random when a week is created: 4 a week, always one 500L, at most 2 per level, no 100L, whoever has gone least first; "New Northgate team" button; warning for >2 per level. Released as 1.0.26 | — | Done |
 | 10 | Special services | Admins add an extra service on any day of a roster week (e.g. a special Tuesday), with an optional name; everyone serves in their unit for that week; reminders (rule time or 3h before at the latest), "starts now", attendance, "can't make it", Home and WhatsApp share all include it | — | Done — released as 1.0.39 |
 | 11 | Add duty to calendar | "Add to calendar" on Home's next duty and each upcoming roster service: Google Calendar on Android, .ics download (with a 1-hour alert) on the website/iPhone; title names the service and your post | — | Done — released as 1.0.43 |
-| 12 | Dark mode | Appearance switch (System / Light / Dark) on Home's Member pass, remembered per phone; follows the phone's setting by default; same navy + yellow brand on dark stock | — | Built; needs APK release |
-| 13 | OBS QR connect | "Scan OBS QR code" on the OBS Connect card (Android app): scans OBS's Show Connect Info QR (`obsws://IP:PORT/PASSWORD`) with Google's code scanner (no camera permission), fills the details and connects | — | Built; needs APK release |
+| 12 | Dark mode | Appearance switch (System / Light / Dark) on Home's Member pass, remembered per phone; follows the phone's setting by default; same navy + yellow brand on dark stock | — | Done — released as 1.0.48 |
+| 13 | OBS QR connect | "Scan OBS QR code" on the OBS Connect card (Android app): scans OBS's Show Connect Info QR (`obsws://IP:PORT/PASSWORD`) with Google's code scanner (no camera permission), fills the details and connects | — | Done — released as 1.0.48 |
 
 ## Decided after the pilot (8 Oct)
 

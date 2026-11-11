@@ -33,9 +33,7 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
   green: APK 5.8 MB, no `libbarhopper`, scanner plugin + `GmsBarcodeScanning` + `barcode_ui` meta-data present.
   Vercel: success.
 
-**App release:** needed (dark mode + OBS QR, run #48) — pending: `Remove-Item -Recurse -Force dist-apk`,
-`gh run download 43009868231 -n oc-hub-apk -D dist-apk`,
-`node scripts/publish-release.mjs dist-apk/app-release.apk 48 "Dark mode and OBS QR connect"`.
+**App release:** published 1.0.48 (run #48) on 2026-11-11, notes "Dark mode and OBS QR connect"; `latest.json` checked (versionCode 48), APK downloads (5.8 MB); copy saved on the PC as `oc-hub-latest.apk`.
 
 ## 2026-11-11 — Dark mode
 
