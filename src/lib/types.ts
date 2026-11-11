@@ -23,6 +23,9 @@ export interface Member {
   role: MemberRole
   status: MemberStatus
   created_at: string
+  /** Optional birthday (no year). */
+  birth_month?: number | null
+  birth_day?: number | null
 }
 
 export const ROLE_LABELS: Record<MemberRole, string> = {

@@ -10,6 +10,7 @@ import ThemeSwitch from '../../ui/ThemeSwitch'
 import UnitRibbon from '../../ui/UnitRibbon'
 import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
 import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
+import { BirthdaysCard, MyBirthday } from './Birthdays'
 import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
 import { useOnline } from '../../lib/useOnline'
 import { dutyCalendarItem, postLabel } from '../roster/dutyCalendar'
@@ -27,6 +28,8 @@ export default function HomePage() {
       <NextDuty memberId={member.id} />
 
       <AnnouncementsFeed />
+
+      <BirthdaysCard />
 
       <Coupon aria-label="Member pass">
         <CouponHead right={<span className="caps text-[0.75rem] text-on-navy-2">{ROLE_LABELS[member.role]}</span>}>
@@ -47,6 +50,8 @@ export default function HomePage() {
           <span className="caps text-[0.75rem] text-ink-2">Member since</span>
           <span className="carbon text-[0.82rem]">{monthYear(member.created_at)}</span>
         </div>
+        <Perforation />
+        <MyBirthday />
         <Perforation />
         <div className="flex flex-col gap-2 px-5 pb-4 pt-3">
           <span className="caps text-[0.75rem] text-ink-2">Appearance</span>

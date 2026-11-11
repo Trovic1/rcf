@@ -5,7 +5,8 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import { shareText } from '../../lib/share'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
-import { deleteAnnouncement, fetchAnnouncements, fetchReadIds, markRead, type Announcement } from './api'
+import { deleteAnnouncement, fetchAnnouncements, fetchMemberNames, fetchReadIds, fetchReceipts, markRead, type Announcement, type Receipt } from './api'
+import ReadReceipt from './ReadReceipt'
 import { isAdmin } from '../../lib/types'
 import { announcementWhatsapp, audienceLabel, whenLabel } from './format'
 
@@ -15,17 +16,31 @@ export default function AnnouncementsPage() {
   const flash = (useLocation().state as { flash?: string } | null)?.flash
   const [items, setItems] = useState<Announcement[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [receipts, setReceipts] = useState<Map<string, Receipt>>(new Map())
+  const [names, setNames] = useState<Record<string, string>>({})
 
   const load = useCallback(async () => {
     try {
       const [all, read] = await Promise.all([fetchAnnouncements(), fetchReadIds(member!.id)])
       setItems(all)
+      if (isExec) {
+        // read receipts are extra: the list still shows if they can't be loaded
+        void (async () => {
+          try {
+            const [r, n] = await Promise.all([fetchReceipts(all.filter((a) => a.sent_at).map((a) => a.id)), fetchMemberNames()])
+            setReceipts(r)
+            setNames(n)
+          } catch {
+            // without receipts each announcement shows how many phones it reached
+          }
+        })()
+      }
       // opening the list counts as reading everything sent
       for (const a of all) if (a.sent_at && !read.has(a.id)) void markRead(a.id, member!.id).catch(() => undefined)
     } catch (e) {
       setError((e as Error).message)
     }
-  }, [member])
+  }, [member, isExec])
 
   useEffect(() => {
     void load()
@@ -74,11 +89,9 @@ export default function AnnouncementsPage() {
             <p className="whitespace-pre-line text-[0.95rem]">{a.body}</p>
           </div>
           <Perforation />
-          <div className="flex items-center justify-between gap-3 px-5 py-3">
-            <span className="text-sm text-ink-2">
-              {isExec && a.sent_at ? `Reached ${a.recipients} ${a.recipients === 1 ? 'phone' : 'phones'}` : ''}
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="flex items-start justify-between gap-3 px-5 py-3">
+            {isExec && a.sent_at ? <ReadReceipt announcement={a} receipt={receipts.get(a.id)} names={names} /> : <span />}
+            <div className="flex shrink-0 items-center gap-2 self-start">
               {isExec && !a.sent_at && (
                 <button className="btn btn-sm text-void [box-shadow:inset_0_0_0_2px_var(--color-void)]" aria-label={`Cancel ${a.title}`}
                   onClick={() => void cancel(a)}>Cancel</button>

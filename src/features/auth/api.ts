@@ -7,7 +7,12 @@ export async function signUp(input: SignUpInput): Promise<void> {
   const { error } = await supabase.auth.signUp({
     email: phoneToAuthEmail(input.phone),
     password: input.password,
-    options: { data: { full_name: input.fullName, phone: input.phone, unit: input.unit, level: input.level } },
+    options: {
+      data: {
+        full_name: input.fullName, phone: input.phone, unit: input.unit, level: input.level,
+        birth_month: input.birthMonth ?? '', birth_day: input.birthDay ?? '',
+      },
+    },
   })
   if (error) throw new Error(friendlyAuthError(error.message))
 }

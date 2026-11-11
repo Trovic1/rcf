@@ -26,18 +26,23 @@ original spec: `docs/superpowers/specs/2026-10-06-media-hub-design.md`; pilot gu
 
 Features (`src/features/*`, routes in `src/features/shell/ShellRoutes.tsx`):
 - **auth**: phone + password sign-up/in (synthetic email `234XXXXXXXXXX@phone.rcfmedia.app`), admin approval gate (`src/lib/auth/gate.ts`).
-- **home**: next duty, announcements feed with unread.
+- **home**: next duty (+ add to calendar), announcements feed with unread, birthdays (today + 7 days), own birthday, Appearance (dark mode).
 - **roster**: weekly roster (Sun/Mon/Wed + Friday meeting), shuffle, random Northgate team, publish/share,
   attendance register, "can't make it", reminder rules.
 - **power**: generator start/stop (with reason), fuel (receipt photo), maintenance, monthly summary (WhatsApp + PDF),
   offline queue (`src/lib/offlineQueue.ts`).
-- **announcements**: compose, target units, send now or schedule.
-- **equipment**: counts per unit (working / needs repair / damaged) with history.
+- **announcements**: compose, target units, send now or schedule; executives see read receipts and can nudge unread (1/hour).
+- **equipment**: counts per unit (working / needs repair / damaged) with history; fault reports (any member, photo in private `faults` bucket; executives/admins mark fixed).
 - **obs**: OBS remote over obs-websocket (Android app on church Wi-Fi only); `npm run mock-obs` for a local stand-in.
 - **admin**: approve members, roles, units, generator settings.
 
-Backend: migrations in `supabase/migrations/`; edge function `supabase/functions/send-reminders` (FCM pushes) called
-every 5 min by pg_cron on prod (`supabase/scripts/schedule-reminders.sql`).
+Backend: migrations in `supabase/migrations/`; edge function `supabase/functions/send-reminders` called every 5 min by
+pg_cron on prod (`supabase/scripts/schedule-reminders.sql`): reminders, "starts now", 12h generator alert, scheduled
+announcements, birthdays (07:00), generator service due (10 h to go / overdue, to executives+admins), monthly power
+report (1st, 08:00). Pushes go via FCM (Android app) or Web Push (website/iPhone; VAPID keys are prod secrets set by
+`node scripts/make-vapid-keys.mjs`, copy in git-ignored `vapid-keys.local.json` — never regenerate casually).
+Pure logic lives in `supabase/functions/_shared/*.ts` with Vitest tests; check the function with `deno check`.
+Deploy order when a function needs new columns: migrations first (dev, then prod), then `functions deploy`.
 
 Projects: dev `rcf-media-dev` (ref `smucyepuvpoliieovixa`), prod `rcf-media` (ref `jmyhfaawqxeucbgdflnx`).
 Never seed or test against prod.

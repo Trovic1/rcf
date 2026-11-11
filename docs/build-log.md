@@ -6,6 +6,59 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-11 — Read receipts, birthdays, fault reports, service/monthly pushes, iPhone reminders
+
+**Why:** the owner picked all six remaining features from the list, to ship together ("no mistakes").
+
+**Changes**
+- Migration `20261111000003_receipts_birthdays_faults_alerts_webpush.sql`:
+  - read receipts: executives may read `announcement_reads` and `announcement_recipients`; `announcements.nudged_at`.
+  - birthdays: `members.birth_month/birth_day` (both or neither, real dates, 29 Feb allowed), `set_my_birthday()`
+    (members can't update their own row), sign-up trigger stores it, `birthday_log` (one push per member per year).
+  - faults: `fault_reports` (+ trigger stamping fixed_by/fixed_at and freezing the report text), RLS (approved read +
+    report as themselves; executives/admins update/delete), private `faults` bucket (own folder uploads).
+  - `service_alert_log` (cycle = last oil change/servicing, stage soon/overdue), `monthly_report_log` (YYYY-MM).
+  - web push: `device_tokens.web_p256dh/web_auth` (+ check), `claim_web_push()`.
+- `supabase/functions/_shared/alerts.ts`: birthdays (Lagos day, 29 Feb → 28 Feb in other years, from 07:00), service
+  due (same maths as the Power screen; warn at ≤10 h, then overdue), monthly report (1st from 08:00, previous month,
+  same totals as the Power screen), nudge/fault messages.
+- `supabase/functions/_shared/webpush.ts`: Web Push sender (RFC 8291 aes128gcm + RFC 8292 VAPID, Web Crypto only).
+- `send-reminders`: sends to `web` tokens via Web Push (skipped until VAPID keys are set); new modes `vapid-key`,
+  `nudge` (executives; claim 1/hour; gives the hour back if nobody could be reached), `fault` (reporter only; once);
+  cron parts `birthdays`, `service`, `report` (each claimed in its log, released if nothing got through).
+- App: Announcements → "Read by X of Y", names not read yet, "Remind N"; sign-up birthday + Home "Birthdays" card +
+  Member pass "Birthday" (`src/lib/birthday.ts`, `src/ui/BirthdayPicker.tsx`); Equipment → "Fault" button, report
+  form (`/equipment/fault`, photo), Faults list (Mark fixed / Reopen, photo link); website: `public/sw.js` (shows
+  pushes, opens the right page on tap, no caching), `src/lib/webPush.ts`, `WebPushPrompt` (Turn on reminders /
+  iPhone "Add to Home Screen" hint; "Not now" hides it a week); sign-out unlinks the browser.
+- `scripts/make-vapid-keys.mjs`: makes the VAPID keys, sets them as prod secrets, keeps a git-ignored copy; refuses to
+  run twice (new keys would switch off every subscribed phone) unless `--force`.
+- `src/lib/photo.ts`: photo downscale shared by receipts and fault photos.
+- Dev dependency `http_ece` (Mozilla's reference Web Push encryption) — tests only.
+
+**Checks**
+- `npm test`: 326 passed (53 new): alerts incl. parity with `src/features/power/calc.ts` for service and monthly
+  totals; Web Push decrypted with `http_ece` and the VAPID JWT verified with Node crypto; birthday, read-receipt,
+  fault and website-reminder screens. `npm run build`: OK. `deno check` of `send-reminders`: clean.
+- Migrations: all 17 applied to a fresh local Postgres 16; checked sign-up birthdays (29 Feb ok, 30 Feb refused),
+  `set_my_birthday` (valid/invalid/half/anon), receipts visibility (executive vs organizer), faults (report, can't
+  report as fixed / for someone else / while pending, organizer can't fix, admin fix stamps and can't rewrite text,
+  reopen clears), `claim_web_push` (https only, approved only, keys required), fault photo folder rule.
+- Looked at Home (birthdays, reminders prompt), Announcements (receipts), Equipment (faults) and the fault form in
+  light and dark (Playwright, sample data).
+- Not possible here: a live run of the function against Supabase (PostgREST download blocked), real pushes to an
+  iPhone. Check after deploy (below).
+
+**Deploy (owner, on the PC, in this order — the function reads the new columns)**
+1. `git pull origin main`
+2. `npx supabase db push --remote` (dev), then `npx supabase link --project-ref jmyhfaawqxeucbgdflnx`,
+   `npx supabase db push --remote` (prod), `npx supabase link --project-ref smucyepuvpoliieovixa`.
+3. `node scripts/make-vapid-keys.mjs` (once; back up `vapid-keys.local.json`).
+4. `npx supabase functions deploy send-reminders --remote=jmyhfaawqxeucbgdflnx`
+5. Publish the APK (steps below once CI is green).
+
+**App release:** needed — pending.
+
 ## 2026-11-11 — OBS: connect by scanning the QR code
 
 **Why:** owner asked to scan the OBS WebSocket connect QR instead of typing the laptop's IP, port and password.

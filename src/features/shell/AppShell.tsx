@@ -6,6 +6,8 @@ import { registerPush } from '../../lib/push'
 import { syncPending } from '../power/sync'
 import PushBanner from '../../ui/PushBanner'
 import UpdateBanner from '../../ui/UpdateBanner'
+import WebPushPrompt from '../../ui/WebPushPrompt'
+import { syncWebPush } from '../../lib/webPush'
 import { useOnline } from '../../lib/useOnline'
 import { isAdmin } from '../../lib/types'
 import Wordmark from '../../ui/Wordmark'
@@ -29,6 +31,8 @@ export default function AppShell() {
     // return to the app in case notifications were switched on in Android Settings
     if (!memberId) return
     void registerPush(memberId)
+    // the website: keep this browser's reminders linked to whoever is signed in
+    void syncWebPush().catch(() => {})
     const onVisible = () => document.visibilityState === 'visible' && void registerPush(memberId)
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
@@ -64,6 +68,7 @@ export default function AppShell() {
         </div>
       </header>
       <UpdateBanner />
+      <WebPushPrompt />
       {!online && (
         <div role="status" aria-label="Offline" className="bg-[#4a4766] text-white">
           <p className="mx-auto flex max-w-xl items-start gap-2.5 px-5 py-2.5 text-[0.88rem] leading-snug">

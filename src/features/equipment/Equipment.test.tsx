@@ -8,6 +8,10 @@ import EquipmentPage from './EquipmentPage'
 
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../admin/api', () => ({ listMembers: vi.fn().mockResolvedValue([{ id: 'ad', full_name: 'Tess Admin' }]) }))
+vi.mock('./faultsApi', async (orig) => ({
+  ...(await orig<typeof import('./faultsApi')>()),
+  fetchFaults: vi.fn().mockResolvedValue([]), reportFault: vi.fn(), setFaultStatus: vi.fn(), faultPhotoUrl: vi.fn(),
+}))
 vi.mock('./api', async (orig) => ({
   ...(await orig<typeof import('./api')>()),
   fetchEquipment: vi.fn(), fetchItem: vi.fn(), addEquipment: vi.fn(), updateEquipment: vi.fn(), deleteEquipment: vi.fn(),

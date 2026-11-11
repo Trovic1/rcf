@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { PUSH_EVENT, type PushDetail } from './pushEvents'
 import { supabase } from './supabase'
+import { forgetWebPush } from './webPush'
 
 let setUp = false
 let token: string | null = null
@@ -57,6 +58,7 @@ export async function registerPush(memberId: string): Promise<void> {
 /** Before signing out: stop this phone receiving the member's reminders and announcements. */
 export async function forgetPushToken(): Promise<void> {
   if (token) await supabase.from('device_tokens').delete().eq('token', token)
+  await forgetWebPush().catch(() => {})
 }
 
 /** Sends a test notification to the signed-in member's phones. */
@@ -65,5 +67,5 @@ export async function sendTestNotification(): Promise<string> {
   if (error) return 'Could not reach the reminder service. Check your internet.'
   const result = data as { sent?: number; error?: string }
   if (result.error) return result.error
-  return result.sent ? 'Sent. Check your notifications.' : 'Nothing was delivered. Reopen the app on your phone and allow notifications.'
+  return result.sent ? 'Sent. Check your notifications.' : 'Nothing was delivered. Reopen the app (or the Home Screen website on iPhone) and allow notifications.'
 }

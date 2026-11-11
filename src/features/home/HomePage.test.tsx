@@ -10,6 +10,7 @@ vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../roster/api', () => ({ fetchNextDuty: vi.fn() }))
 vi.mock('../announcements/AnnouncementsFeed', () => ({ default: () => null }))
 vi.mock('../../lib/calendar', () => ({ addToCalendar: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('./birthdaysApi', () => ({ fetchBirthdays: vi.fn().mockResolvedValue([]), saveMyBirthday: vi.fn() }))
 
 const me: Member = {
   id: 'me', full_name: 'Ada Obi', phone: '+2348031234567', unit: null, level: 200,

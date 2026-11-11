@@ -20,7 +20,7 @@ function renderWith(state: { session?: object | null; member?: Member | null; lo
   vi.mocked(useAuth).mockReturnValue({
     session: (state.session === undefined ? {} : state.session) as never,
     member: state.member ?? null, loading: state.loading ?? false, error: state.error ?? false,
-    refreshMember: vi.fn(), signOut: vi.fn(),
+    refreshMember: vi.fn(), patchMember: vi.fn(), signOut: vi.fn(),
   })
   render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
 }

@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { FIXED_UNIT_LEVEL, LEVELS, UNITS, UNIT_LABELS } from '../../lib/types'
+import BirthdayPicker from '../../ui/BirthdayPicker'
 import Field from '../../ui/Field'
 import { signUp } from './api'
 import AuthLayout from './AuthLayout'
 import { validateSignUp, type SignUpValues } from './validation'
 
-const empty: SignUpValues = { fullName: '', phone: '', unit: '', level: '', password: '', confirm: '' }
+const empty: SignUpValues = { fullName: '', phone: '', unit: '', level: '', password: '', confirm: '', birthMonth: '', birthDay: '' }
 
 export default function SignUpPage() {
   const [v, setV] = useState<SignUpValues>(empty)
@@ -77,6 +78,8 @@ export default function SignUpPage() {
             )
           )}
         </div>
+        <BirthdayPicker month={v.birthMonth ?? ''} day={v.birthDay ?? ''} error={errors.birthMonth}
+          onChange={({ month, day }) => setV((prev) => ({ ...prev, birthMonth: month, birthDay: day }))} />
         <Field label="Password" error={errors.password} hint="At least 8 characters.">
           <input className="field-input" type="password" autoComplete="new-password" value={v.password} onChange={set('password')} aria-invalid={invalid('password')} />
         </Field>

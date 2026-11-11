@@ -1,17 +1,27 @@
-// Sends roster/meeting reminders, "starts now" pushes, the 12-hour generator alert and scheduled announcements.
+// Sends roster/meeting reminders, "starts now" pushes, the 12-hour generator alert, scheduled announcements,
+// birthday pushes, generator service-due alerts and the monthly power report.
 // Called every 5 minutes by pg_cron (x-cron-secret header). Signed-in members can also call it with
 // { mode: 'test' } to test their phone, { mode: 'unavailable', event_id } after marking they can't make a
-// service (tells every 500L, once), and executives/admins with { mode: 'announce', id } to send one now.
+// service (tells every 500L, once), { mode: 'fault', id } after reporting a fault (tells executives/admins,
+// once), and executives/admins with { mode: 'announce', id } to send one now or { mode: 'nudge', id } to
+// remind those who haven't read it. { mode: 'vapid-key' } returns the public key the website subscribes with.
 //
+// Phones get pushes through Firebase (Android app) or Web Push (the website, e.g. on iPhone).
 // Delivery rule: a job is claimed before sending so two runs can't both send it; if nothing at all got
 // through (e.g. Google refused our key), the claim is released so the next run tries again.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import {
+  birthdayMessage, birthdaysToday, birthdayTime, canNudge, faultMessage, lagosMonthRange, lagosParts, monthTotals,
+  monthlyReportMessage, nudgeMessage, reportMonthDue, serviceDue, serviceMessage, serviceStage, unreadRecipients,
+  type BirthdayMember,
+} from '../_shared/alerts.ts'
 import { announcementPush, announcementRecipients, type Unit as AnnUnit } from '../_shared/announcements.ts'
 import { createFcmSender } from '../_shared/fcm.ts'
 import {
   dueReminders, dueStartReminders, longRunAlerts, longRunMessage, reminderMessage, startMessage, unavailableMessage,
   type OpenRun, type ReminderEvent, type ReminderRule, type Unit,
 } from '../_shared/reminders.ts'
+import { createWebPushSender } from '../_shared/webpush.ts'
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -32,19 +42,35 @@ Deno.serve(async (req) => {
   const fcmKey = Deno.env.get('FCM_SERVICE_ACCOUNT_B64')
   if (!fcmKey) return json({ error: 'FCM_SERVICE_ACCOUNT_B64 is not set' }, 500)
   const fcm = createFcmSender(fcmKey)
+  // Web Push is optional: until the VAPID keys are set, website subscriptions are skipped (not counted as failures)
+  const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
+  const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
+  const webPush = vapidPublic && vapidPrivate
+    ? createWebPushSender({ publicKey: vapidPublic, privateKey: vapidPrivate, subject: Deno.env.get('VAPID_SUBJECT') || 'https://oc-hub-futa.vercel.app' })
+    : null
   const body = await req.json().catch(() => ({})) as { mode?: string; id?: string; event_id?: string }
+
+  if (body.mode === 'vapid-key') return json({ publicKey: vapidPublic || null })
+
+  type Token = { token: string; member_id: string; platform: string; web_p256dh: string | null; web_auth: string | null }
+  function sendOne(t: Token, msg: Message, data: Record<string, string>) {
+    if (t.platform === 'web') return webPush!.send({ endpoint: t.token, p256dh: t.web_p256dh ?? '', auth: t.web_auth ?? '' }, { ...msg, data })
+    return fcm.send(t.token, msg.title, msg.body, data)
+  }
 
   /** Pushes to each member's phones, a batch at a time. Never throws: a failed send counts as failed. */
   async function tell(memberIds: string[], word: (memberId: string) => Message, data: Record<string, string>) {
     const result = { reached: [] as string[], failed: 0 }
     if (!memberIds.length) return result
-    const { data: tokens } = await db.from('device_tokens').select('token, member_id').in('member_id', memberIds)
-    const jobs = (tokens ?? []).map((t) => ({ ...t, msg: word(t.member_id) }))
+    const { data: tokens } = await db.from('device_tokens').select('token, member_id, platform, web_p256dh, web_auth').in('member_id', memberIds)
+    const jobs = ((tokens ?? []) as Token[])
+      .filter((t) => t.platform !== 'web' || webPush)
+      .map((t) => ({ ...t, msg: word(t.member_id) }))
     const dead: string[] = []
     const reached = new Set<string>()
     for (let i = 0; i < jobs.length; i += BATCH) {
       const batch = jobs.slice(i, i + BATCH)
-      const outcomes = await Promise.allSettled(batch.map((j) => fcm.send(j.token, j.msg.title, j.msg.body, data)))
+      const outcomes = await Promise.allSettled(batch.map((j) => sendOne(j, j.msg, data)))
       outcomes.forEach((o, k) => {
         if (o.status === 'fulfilled' && o.value === 'ok') reached.add(batch[k].member_id)
         else if (o.status === 'fulfilled' && o.value === 'invalid-token') dead.push(batch[k].token)
@@ -101,7 +127,7 @@ Deno.serve(async (req) => {
     const user = await signedInUser()
     if (!user) return json({ error: 'Sign in first.' }, 401)
     const { count } = await db.from('device_tokens').select('token', { count: 'exact', head: true }).eq('member_id', user.id)
-    if (!count) return json({ sent: 0, error: 'No phone registered yet. Open the app on your Android phone and allow notifications.' })
+    if (!count) return json({ sent: 0, error: 'No phone registered yet. Open the Android app (or, on iPhone, the website added to your Home Screen) and allow notifications.' })
     const { reached } = await tell([user.id], () => ({ title: 'OC-HUB', body: 'Notifications are working on this phone.' }), { kind: 'test' })
     return json({ sent: reached.length })
   }
@@ -133,6 +159,57 @@ Deno.serve(async (req) => {
     if (!me || me.status !== 'approved' || !['executive', 'admin'].includes(me.role)) return json({ error: 'Only executives and admins can send announcements.' }, 403)
     const sent = await sendAnnouncement(body.id ?? '')
     return json({ recipients: sent?.reached ?? 0, alreadySent: sent === null, retrying: sent?.retrying ?? false })
+  }
+
+  // An executive/admin reminds everyone who hasn't opened an announcement yet (once an hour at most).
+  if (body.mode === 'nudge') {
+    const user = await signedInUser()
+    if (!user) return json({ error: 'Sign in first.' }, 401)
+    const { data: me } = await db.from('members').select('role, status').eq('id', user.id).single()
+    if (!me || me.status !== 'approved' || !['executive', 'admin'].includes(me.role)) return json({ error: 'Only executives and admins can send reminders.' }, 403)
+    const id = body.id ?? ''
+    const { data: a } = await db.from('announcements').select('id, title, sent_at, nudged_at').eq('id', id).maybeSingle()
+    if (!a || !a.sent_at) return json({ error: "That announcement hasn't gone out yet." }, 404)
+    const now = new Date()
+    if (!canNudge(a.nudged_at, now)) return json({ error: 'A reminder already went out in the last hour.', nudgedAt: a.nudged_at }, 429)
+    // claim: only one nudge per hour, even if two executives tap at once
+    const since = new Date(now.getTime() - 3_600_000).toISOString()
+    const { data: claimed } = await db.from('announcements').update({ nudged_at: now.toISOString() })
+      .eq('id', id).or(`nudged_at.is.null,nudged_at.lte.${since}`).select('id')
+    if (!claimed?.length) return json({ error: 'A reminder already went out in the last hour.' }, 429)
+    const [{ data: recipients }, { data: reads }] = await Promise.all([
+      db.from('announcement_recipients').select('member_id').eq('announcement_id', id),
+      db.from('announcement_reads').select('member_id').eq('announcement_id', id),
+    ])
+    const unread = unreadRecipients((recipients ?? []).map((r) => r.member_id), (reads ?? []).map((r) => r.member_id))
+    const msg = nudgeMessage(a.title)
+    const { reached, failed } = await tell(unread, () => msg, { kind: 'announcement', announcement_id: id })
+    // nobody left to remind, or nothing got through: give the hour back so they can try again
+    const release = !reached.length && (failed > 0 || !unread.length)
+    if (release) await db.from('announcements').update({ nudged_at: a.nudged_at }).eq('id', id)
+    return json({ unread: unread.length, sent: reached.length, nudgedAt: release ? a.nudged_at : now.toISOString() })
+  }
+
+  // A member reported a fault: executives and admins hear about it, once.
+  if (body.mode === 'fault') {
+    const user = await signedInUser()
+    if (!user) return json({ error: 'Sign in first.' }, 401)
+    const id = body.id ?? ''
+    const { data: fault } = await db.from('fault_reports').select('id, title, reported_by, equipment_id, admins_notified_at').eq('id', id).maybeSingle()
+    if (!fault || fault.reported_by !== user.id) return json({ error: 'Nothing to tell.' }, 404)
+    if (fault.admins_notified_at) return json({ sent: 0, alreadyTold: true })
+    const { data: claimed } = await db.from('fault_reports').update({ admins_notified_at: new Date().toISOString() })
+      .eq('id', id).is('admins_notified_at', null).select('id')
+    if (!claimed?.length) return json({ sent: 0, alreadyTold: true })
+    const [{ data: reporter }, { data: item }, { data: leaders }] = await Promise.all([
+      db.from('members').select('full_name').eq('id', user.id).single(),
+      fault.equipment_id ? db.from('equipment').select('name').eq('id', fault.equipment_id).maybeSingle() : Promise.resolve({ data: null }),
+      db.from('members').select('id').eq('status', 'approved').in('role', ['executive', 'admin']).neq('id', user.id),
+    ])
+    const msg = faultMessage(reporter?.full_name ?? 'A member', fault.title, (item as { name: string } | null)?.name ?? null)
+    const { reached, failed } = await tell((leaders ?? []).map((m) => m.id), () => msg, { kind: 'fault', fault_id: id })
+    if (!reached.length && failed) await db.from('fault_reports').update({ admins_notified_at: null }).eq('id', id)
+    return json({ sent: reached.length })
   }
 
   if (req.headers.get('x-cron-secret') !== Deno.env.get('CRON_SECRET')) return json({ error: 'Unauthorized' }, 401)
@@ -230,5 +307,83 @@ Deno.serve(async (req) => {
     return out
   })
 
-  return json({ checked: events?.length ?? 0, reminded, started, alerted, announced, problems }, problems.length ? 500 : 200)
+  const { data: leaderRows } = await db.from('members').select('id').eq('status', 'approved').in('role', ['executive', 'admin'])
+  const leaders = (leaderRows ?? []).map((m) => m.id)
+
+  // Birthdays: from 07:00 Lagos, everyone hears it's someone's birthday, and they get their own wish. Once a year.
+  const birthdays = await part('birthdays', async () => {
+    if (!birthdayTime(now)) return []
+    const { data: members } = await db.from('members').select('id, full_name, birth_month, birth_day')
+      .eq('status', 'approved').not('birth_month', 'is', null)
+    const out: string[] = []
+    const year = lagosParts(now).year
+    for (const who of birthdaysToday((members ?? []) as BirthdayMember[], now)) {
+      const { error: taken } = await db.from('birthday_log').insert({ member_id: who.id, year })
+      if (taken) continue
+      const { reached, failed } = await tell(everyone, (m) => birthdayMessage(who, m === who.id), { kind: 'birthday', member_id: who.id })
+      if (!reached.length && failed) await db.from('birthday_log').delete().eq('member_id', who.id).eq('year', year)
+      else {
+        await db.from('birthday_log').update({ recipients: reached.length }).eq('member_id', who.id).eq('year', year)
+        out.push(who.id)
+      }
+    }
+    return out
+  })
+
+  // Generator service: executives/admins are warned at 10 running hours to go, and again when it's overdue.
+  const serviced = await part('service', async () => {
+    const [{ data: settings }, { data: lastRows }] = await Promise.all([
+      db.from('settings').select('service_interval_hours').eq('id', 1).single(),
+      db.from('maintenance').select('id, done_at').in('kind', ['oil_change', 'servicing']).order('done_at', { ascending: false }).limit(1),
+    ])
+    const last = (lastRows ?? [])[0] as { id: string; done_at: string } | undefined
+    let runsQuery = db.from('generator_runs').select('started_at, stopped_at')
+    if (last) runsQuery = runsQuery.or(`stopped_at.is.null,stopped_at.gt.${last.done_at}`)
+    const { data: runs, error: runsError } = await runsQuery
+    if (runsError) throw new Error(runsError.message)
+    const due = serviceDue(runs ?? [], last ?? null, settings?.service_interval_hours ?? 100, now)
+    const stage = serviceStage(due.dueIn)
+    if (!stage) return null
+    const cycle = last?.id ?? 'initial'
+    const { error: taken } = await db.from('service_alert_log').insert({ cycle, stage })
+    if (taken) return null
+    const { reached, failed } = await tell(leaders, () => serviceMessage(stage, due.dueIn), { kind: 'service' })
+    if (!reached.length && failed) {
+      await db.from('service_alert_log').delete().eq('cycle', cycle).eq('stage', stage)
+      return null
+    }
+    await db.from('service_alert_log').update({ recipients: reached.length }).eq('cycle', cycle).eq('stage', stage)
+    return { stage, dueIn: due.dueIn, reached: reached.length }
+  })
+
+  // Monthly power report: on the 1st from 08:00 Lagos, executives/admins get last month's totals. Once a month.
+  const reported = await part('report', async () => {
+    const due = reportMonthDue(now)
+    if (!due) return null
+    const { error: taken } = await db.from('monthly_report_log').insert({ month: due.key })
+    if (taken) return null
+    try {
+      const { start, end } = lagosMonthRange(due.year, due.month)
+      const from = start.toISOString()
+      const to = end.toISOString()
+      const [runs, fuel, maint] = await Promise.all([
+        db.from('generator_runs').select('started_at, stopped_at').lt('started_at', to).or(`stopped_at.is.null,stopped_at.gte.${from}`),
+        db.from('fuel_purchases').select('purchased_at, litres, cost_naira').gte('purchased_at', from).lt('purchased_at', to),
+        db.from('maintenance').select('done_at, cost_naira').gte('done_at', from).lt('done_at', to),
+      ])
+      const failedQuery = runs.error ?? fuel.error ?? maint.error
+      if (failedQuery) throw new Error(failedQuery.message)
+      const totals = monthTotals(runs.data ?? [], fuel.data ?? [], maint.data ?? [], due.year, due.month, now)
+      const { reached, failed } = await tell(leaders, () => monthlyReportMessage(totals, due.year, due.month), { kind: 'report', month: due.key })
+      if (!reached.length && failed) throw new Error('no phone reached')
+      await db.from('monthly_report_log').update({ recipients: reached.length }).eq('month', due.key)
+      return { month: due.key, reached: reached.length }
+    } catch (e) {
+      // give the month back so the next run tries again
+      await db.from('monthly_report_log').delete().eq('month', due.key)
+      throw e
+    }
+  })
+
+  return json({ checked: events?.length ?? 0, reminded, started, alerted, announced, birthdays, serviced, reported, problems }, problems.length ? 500 : 200)
 })

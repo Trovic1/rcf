@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase'
+import { downscale } from '../../lib/photo'
 import { QueueError, type QueuedOp } from '../../lib/offlineQueue'
 import type { Member } from '../../lib/types'
 import { isAdmin } from '../../lib/types'
@@ -154,16 +155,4 @@ export async function receiptUrl(path: string): Promise<string> {
   const { data, error } = await supabase.storage.from('receipts').createSignedUrl(path, 600)
   if (error) throw new Error(error.message)
   return data.signedUrl
-}
-
-async function downscale(file: File, max: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read the photo.'))), 'image/jpeg', 0.8),
-  )
 }

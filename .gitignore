@@ -30,3 +30,4 @@ firebase-service-account*.json
 dist-apk/
 oc-hub-latest.apk
 oc-hub-latest.txt
+vapid-keys.local.json

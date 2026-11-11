@@ -12,6 +12,7 @@ vi.mock('../../lib/share', () => ({ shareText: vi.fn() }))
 vi.mock('./api', () => ({
   fetchAnnouncements: vi.fn(), fetchReadIds: vi.fn(), markRead: vi.fn(),
   createAnnouncement: vi.fn(), sendNow: vi.fn(), deleteAnnouncement: vi.fn(),
+  fetchReceipts: vi.fn().mockResolvedValue(new Map()), fetchMemberNames: vi.fn().mockResolvedValue({}), nudgeUnread: vi.fn(),
 }))
 
 const sent: api.Announcement = {
@@ -31,6 +32,8 @@ beforeEach(() => {
   vi.mocked(api.createAnnouncement).mockReset()
   vi.mocked(api.sendNow).mockReset()
   vi.mocked(api.deleteAnnouncement).mockReset().mockResolvedValue()
+  vi.mocked(api.fetchReceipts).mockReset().mockResolvedValue(new Map())
+  vi.mocked(api.fetchMemberNames).mockReset().mockResolvedValue({})
   vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 
@@ -158,4 +161,38 @@ test('a cleared schedule time is asked for instead of doing nothing', async () =
   await userEvent.click(screen.getByRole('button', { name: /Schedule/ }))
   expect(await screen.findByText('Pick the date and time.')).toBeInTheDocument()
   expect(api.createAnnouncement).not.toHaveBeenCalled()
+})
+
+test('executives see who has read it, and remind the rest', async () => {
+  as('executive')
+  vi.mocked(api.fetchReceipts).mockResolvedValue(new Map([['a1', { recipients: ['m1', 'm2', 'm3'], readers: ['m2'] }]]))
+  vi.mocked(api.fetchMemberNames).mockResolvedValue({ m1: 'Ada Obi', m2: 'Bayo Ade', m3: 'Chi Eze' })
+  vi.mocked(api.nudgeUnread).mockResolvedValue({ sent: 2, unread: 2, nudgedAt: new Date().toISOString() })
+  render(<MemoryRouter><AnnouncementsPage /></MemoryRouter>)
+  const rehearsal = await screen.findByRole('article', { name: 'Rehearsal moved' })
+  const toggle = await within(rehearsal).findByRole('button', { name: /Read by 1 of 3/ })
+  await userEvent.click(toggle)
+  expect(within(rehearsal).getByText('Ada Obi, Chi Eze')).toBeInTheDocument()
+  await userEvent.click(within(rehearsal).getByRole('button', { name: 'Remind 2' }))
+  expect(api.nudgeUnread).toHaveBeenCalledWith('a1')
+  expect(await within(rehearsal).findByText('Reminded 2 members.')).toBeInTheDocument()
+  // once reminded, the button waits an hour
+  expect(within(rehearsal).getByRole('button', { name: 'Remind 2' })).toBeDisabled()
+})
+
+test('organizers never see read receipts', async () => {
+  as('organizer')
+  render(<MemoryRouter><AnnouncementsPage /></MemoryRouter>)
+  await screen.findByRole('article', { name: 'Rehearsal moved' })
+  expect(screen.queryByRole('button', { name: /Read by/ })).not.toBeInTheDocument()
+  expect(api.fetchReceipts).not.toHaveBeenCalled()
+})
+
+test('if read receipts cannot load, the list still shows without an error', async () => {
+  as('executive')
+  vi.mocked(api.fetchReceipts).mockRejectedValue(new Error('offline'))
+  render(<MemoryRouter><AnnouncementsPage /></MemoryRouter>)
+  const rehearsal = await screen.findByRole('article', { name: 'Rehearsal moved' })
+  expect(await within(rehearsal).findByText(/12 phones/)).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })

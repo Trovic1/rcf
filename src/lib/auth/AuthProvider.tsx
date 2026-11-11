@@ -10,6 +10,8 @@ interface AuthState {
   loading: boolean
   error: boolean
   refreshMember: () => Promise<void>
+  /** Applies a change the member just saved (e.g. their birthday) without reloading the app. */
+  patchMember: (patch: Partial<Member>) => void
   signOut: () => Promise<void>
 }
 
@@ -86,6 +88,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false)
   }, [loadMember, session])
 
+  const patchMember = useCallback((patch: Partial<Member>) => {
+    setMember((m) => {
+      if (!m) return m
+      const next = { ...m, ...patch }
+      try {
+        localStorage.setItem(MEMBER_KEY, JSON.stringify(next))
+      } catch {
+        // the saved copy is only for opening offline
+      }
+      return next
+    })
+  }, [])
+
   const signOut = useCallback(async () => {
     // while still signed in, so row security lets the phone's token be removed
     await forgetPushToken().catch(() => {})
@@ -93,7 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ session, member, loading, error, refreshMember, signOut }}>
+    <AuthContext.Provider value={{ session, member, loading, error, refreshMember, patchMember, signOut }}>
       {children}
     </AuthContext.Provider>
   )

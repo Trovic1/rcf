@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Boxes, CheckCircle2, Plus, Search } from 'lucide-react'
+import { Boxes, CheckCircle2, Plus, Search, TriangleAlert } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { isAdmin, UNIT_LABELS, UNITS, type Unit } from '../../lib/types'
 import Coupon, { CouponField, CouponHead } from '../../ui/Coupon'
 import { fetchEquipment, total, type Equipment } from './api'
+import FaultsList from './FaultsList'
+import { listMembers } from '../admin/api'
 
 type Filter = 'all' | Unit | 'general'
 
@@ -29,9 +31,14 @@ export default function EquipmentPage() {
   const [query, setQuery] = useState('')
   const flash = (useLocation().state as { flash?: string } | null)?.flash
 
+  const [memberNames, setMemberNames] = useState<Record<string, string>>({})
+
   useEffect(() => {
     fetchEquipment().then(setItems).catch((e: Error) => setError(e.message))
+    // names for the fault list; it still shows without them
+    listMembers().then((ms) => setMemberNames(Object.fromEntries(ms.map((m) => [m.id, m.full_name])))).catch(() => {})
   }, [])
+  const equipmentNames = useMemo(() => Object.fromEntries((items ?? []).map((i) => [i.id, i.name])), [items])
 
   const shown = useMemo(() => (items ?? []).filter((i) =>
     (filter === 'all' || (filter === 'general' ? i.unit === null : i.unit === filter))
@@ -47,11 +54,16 @@ export default function EquipmentPage() {
     <div className="flex flex-col gap-5">
       <div className="flex items-end justify-between gap-3 px-1">
         <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">Equipment</h1>
-        {canEdit && (
-          <Link to="/equipment/new" className="btn btn-primary btn-sm" aria-label="Add equipment">
-            <Plus aria-hidden="true" size={16} strokeWidth={2.75} /> Add
+        <div className="flex gap-2">
+          <Link to="/equipment/fault" className="btn btn-ghost btn-sm" aria-label="Report a fault">
+            <TriangleAlert aria-hidden="true" size={15} /> Fault
           </Link>
-        )}
+          {canEdit && (
+            <Link to="/equipment/new" className="btn btn-primary btn-sm" aria-label="Add equipment">
+              <Plus aria-hidden="true" size={16} strokeWidth={2.75} /> Add
+            </Link>
+          )}
+        </div>
       </div>
 
       {flash && (
@@ -60,6 +72,8 @@ export default function EquipmentPage() {
         </p>
       )}
       {error && <p role="alert" className="rounded-lg bg-void/10 px-4 py-3 text-sm font-medium text-void">{error}</p>}
+
+      <FaultsList canFix={canEdit} equipmentNames={equipmentNames} memberNames={memberNames} />
 
       <Coupon as="section" aria-label="Totals">
         <CouponHead><Boxes aria-hidden="true" size={14} strokeWidth={2.5} /> {filter === 'all' ? 'All equipment' : filters.find(([f]) => f === filter)?.[1]}</CouponHead>
