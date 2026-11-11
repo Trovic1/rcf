@@ -25,9 +25,11 @@ always have the latest app in `code/rcf`.
 - `npm test`: 273 passed (8 new: Google link, .ics, duty titles/posts/lengths, Home and Roster buttons).
 - `npm run build`: OK. Not tried on a phone yet: the Android hand-off of the Google Calendar link and the iPhone
   .ics import should be checked on real devices after release.
-- GitHub Actions / Vercel: see below once they finish.
+- GitHub Actions Android run #43 (id 43004742537, commit 61b0da2): green, APK `1.0.43`. Vercel: success.
 
-**App release:** needed (app code changed) — pending.
+**App release:** needed (app code changed) — pending: `Remove-Item -Recurse -Force dist-apk`,
+`gh run download 43004742537 -n oc-hub-apk -D dist-apk`,
+`node scripts/publish-release.mjs dist-apk/app-release.apk 43 "Add your duties to your calendar"`.
 
 ## 2026-11-11 — Special services on any day
 
