@@ -33,12 +33,13 @@ Friday (unit meeting) and Saturday (set-up) stay "everyone comes" days, not rost
 - Migrations: all 16 applied cleanly to a local Postgres 16 (with Supabase stand-ins); checked several specials
   per week OK, second Sunday service rejected, special outside its week rejected, blank name rejected,
   admin can insert a special and an organizer is refused by RLS.
-- GitHub Actions Android build and Vercel: see below once they finish.
+- GitHub Actions Android run #39 (commit 92aa368): green, signed APK `1.0.39`. Vercel: success.
 
 **Deploy (owner, on the PC, in this order)**
 1. `npx supabase db push` against dev, then prod (adds the kind, column and rules).
 2. `npx supabase functions deploy send-reminders --project-ref jmyhfaawqxeucbgdflnx` (reminders know specials).
-3. Publish the APK from this push's Android build with `scripts/publish-release.mjs` so phones get the update.
+3. `gh run download <run id of #39> -n oc-hub-apk -D dist-apk` then
+   `node scripts/publish-release.mjs dist-apk/app-release.apk 39 "Special services on any day"` so phones get the update.
 The website (Vercel) updates by itself; until step 1 is done, adding a special shows a database error and nothing
 else changes.
 
