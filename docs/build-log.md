@@ -46,7 +46,7 @@ else changes.
 **Deployed 2026-11-11 (owner's PC, supabase CLI 3.1.0, needs `--remote`):** both migrations applied to dev and
 prod; `send-reminders` deployed to prod. Keep-alive afterwards: DEV and PROD HTTP 200.
 
-**App release:** needed (app code changed) — pending step 3.
+**App release:** published 1.0.39 (Android run #39) on 2026-11-11, notes "Special services on any day". Checked: `latest.json` has versionCode 39 and `oc-hub-1.0.39.apk` downloads (4.9 MB).
 
 ## 2026-10-30 — Keep-alive fix: successful queries, 3 times a day
 
