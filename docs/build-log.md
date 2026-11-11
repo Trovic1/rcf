@@ -27,9 +27,7 @@ always have the latest app in `code/rcf`.
   .ics import should be checked on real devices after release.
 - GitHub Actions Android run #43 (id 43004742537, commit 61b0da2): green, APK `1.0.43`. Vercel: success.
 
-**App release:** needed (app code changed) — pending: `Remove-Item -Recurse -Force dist-apk`,
-`gh run download 43004742537 -n oc-hub-apk -D dist-apk`,
-`node scripts/publish-release.mjs dist-apk/app-release.apk 43 "Add your duties to your calendar"`.
+**App release:** published 1.0.43 (Android run #43) on 2026-11-11, notes "Add your duties to your calendar"; `latest.json` checked (versionCode 43). Copy saved on the PC as `oc-hub-latest.apk`.
 
 ## 2026-11-11 — Special services on any day
 
