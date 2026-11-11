@@ -43,6 +43,9 @@ Friday (unit meeting) and Saturday (set-up) stay "everyone comes" days, not rost
 The website (Vercel) updates by itself; until step 1 is done, adding a special shows a database error and nothing
 else changes.
 
+**Deployed 2026-11-11 (owner's PC, supabase CLI 3.1.0, needs `--remote`):** both migrations applied to dev and
+prod; `send-reminders` deployed to prod. Keep-alive afterwards: DEV and PROD HTTP 200.
+
 **App release:** needed (app code changed) — pending step 3.
 
 ## 2026-10-30 — Keep-alive fix: successful queries, 3 times a day
