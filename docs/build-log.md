@@ -57,7 +57,11 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 4. `npx supabase functions deploy send-reminders --remote=jmyhfaawqxeucbgdflnx`
 5. Publish the APK (steps below once CI is green).
 
-**App release:** needed — pending.
+- GitHub Actions Android run #51 (5677e52, id 43014358544): green, APK 5.8 MB. Vercel: success.
+
+**App release:** needed — pending: after deploy steps 1–4, `Remove-Item -Recurse -Force dist-apk`,
+`gh run download 43014358544 -n oc-hub-apk -D dist-apk`,
+`node scripts/publish-release.mjs dist-apk/app-release.apk 51 "Birthdays, fault reports, read receipts and more"`.
 
 ## 2026-11-11 — OBS: connect by scanning the QR code
 
