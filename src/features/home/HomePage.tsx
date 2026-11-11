@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { CalendarPlus } from 'lucide-react'
+import { addToCalendar } from '../../lib/calendar'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { formatPhone } from '../../lib/phone'
-import { ROLE_LABELS, UNIT_LABELS } from '../../lib/types'
+import { ROLE_LABELS } from '../../lib/types'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
@@ -9,6 +11,7 @@ import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
 import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
 import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
 import { useOnline } from '../../lib/useOnline'
+import { dutyCalendarItem, postLabel } from '../roster/dutyCalendar'
 import { eventLabel } from '../roster/types'
 
 export default function HomePage() {
@@ -49,11 +52,7 @@ export default function HomePage() {
 }
 
 function postFor(duty: UpcomingDuty): string {
-  if (duty.event.kind === 'unit_meeting') return 'Everyone'
-  const a = duty.assignment
-  if (!a) return 'Not rostered'
-  if (duty.event.kind === 'sunday_service' && a.northgate) return 'Northgate'
-  return a.unit ? UNIT_LABELS[a.unit] : 'Any unit'
+  return postLabel(duty.event, duty.assignment) ?? 'Not rostered'
 }
 
 function NextDuty({ memberId }: { memberId: string }) {
@@ -85,7 +84,13 @@ function NextDuty({ memberId }: { memberId: string }) {
       <div className="flex items-center gap-4 px-5 py-4">
         {duty ? (
           <>
-            <p className="flex-1 text-[0.95rem] text-ink-2">Starts {when} at {lagosTime(duty.event.starts_at)}.</p>
+            <div className="flex flex-1 flex-col items-start">
+              <p className="text-[0.95rem] text-ink-2">Starts {when} at {lagosTime(duty.event.starts_at)}.</p>
+              <button className="caps -ml-1 flex min-h-11 items-center gap-1 px-1 text-[0.75rem] text-carbon underline"
+                onClick={() => void addToCalendar(dutyCalendarItem(duty.event, duty.assignment)).catch(() => {})}>
+                <CalendarPlus aria-hidden="true" size={14} /> Add to calendar
+              </button>
+            </div>
             {when === 'today' && <Stamp label="Today" tone="ok" className="shrink-0 text-[0.8rem]" />}
           </>
         ) : (

@@ -2,8 +2,9 @@
 // uploads the APK as oc-hub.apk and writes latest.json, which installed apps read to offer the update.
 // usage: node scripts/publish-release.mjs <app-release.apk> <ci-run-number> ["what's new"]
 import { spawnSync } from 'node:child_process'
-import { existsSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const PROD_REF = 'jmyhfaawqxeucbgdflnx'
 const [apk, run, notes] = process.argv.slice(2)
@@ -39,3 +40,10 @@ upload(apk, versioned, 'application/vnd.android.package-archive')
 upload(latestFile, 'latest.json', 'application/json')
 upload(apk, 'oc-hub.apk', 'application/vnd.android.package-archive')
 console.log(`published ${latest.versionName}\n  ${apkUrl}\n  ${apkUrl.replace('oc-hub.apk', 'latest.json')}`)
+
+// keep a copy of the newest app in the project folder (git-ignored), so the latest version is always to hand
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const localCopy = join(root, 'oc-hub-latest.apk')
+copyFileSync(apk, localCopy)
+writeFileSync(join(root, 'oc-hub-latest.txt'), `${latest.versionName}\n${new Date().toISOString()}\n${notes ?? ''}\n`)
+console.log(`  saved a copy as ${localCopy} (${latest.versionName})`)

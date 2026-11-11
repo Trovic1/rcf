@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { ClipboardCheck } from 'lucide-react'
+import { CalendarPlus, ClipboardCheck } from 'lucide-react'
+import { addToCalendar } from '../../lib/calendar'
 import { lagosTime, ticketDate } from '../../ui/format'
 import { markUnavailable, withdrawUnavailable, type Unavailability } from './attendanceApi'
-import { eventLabel, type RosterEvent } from './types'
+import { dutyCalendarItem } from './dutyCalendar'
+import { eventLabel, type Assignment, type RosterEvent } from './types'
 
 /** One service or meeting in the week: time, "can't make it" for members, register link for executives. */
-export default function EventRow({ event, memberId, isExec, unavailable, onChange }: {
+export default function EventRow({ event, assignment, memberId, isExec, unavailable, onChange }: {
   event: RosterEvent
+  /** My posting for this week (for the calendar entry); null when I'm not on it. */
+  assignment?: Pick<Assignment, 'unit' | 'northgate'> | null
   memberId: string
   isExec: boolean
   unavailable: Unavailability | undefined
@@ -70,10 +74,17 @@ export default function EventRow({ event, memberId, isExec, unavailable, onChang
           )}
         </div>
       ) : upcoming && !asking ? (
-        <button className="caps self-start text-[0.75rem] text-ink-2 underline" onClick={() => setAsking(true)}
-          aria-label={`Can't make it to ${eventLabel(event)}`}>
-          Can't make it?
-        </button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <button className="caps text-[0.75rem] text-ink-2 underline" onClick={() => setAsking(true)}
+            aria-label={`Can't make it to ${eventLabel(event)}`}>
+            Can't make it?
+          </button>
+          <button className="caps flex min-h-11 items-center gap-1 text-[0.75rem] text-carbon underline"
+            aria-label={`Add ${eventLabel(event)} to calendar`}
+            onClick={() => void addToCalendar(dutyCalendarItem(event, assignment)).catch((e: Error) => setError(e.message))}>
+            <CalendarPlus aria-hidden="true" size={14} /> Add to calendar
+          </button>
+        </div>
       ) : null}
 
       {asking && (

@@ -1,4 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { addToCalendar } from '../../lib/calendar'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import type { Member } from '../../lib/types'
 import { fetchNextDuty } from '../roster/api'
@@ -7,6 +9,7 @@ import HomePage from './HomePage'
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../roster/api', () => ({ fetchNextDuty: vi.fn() }))
 vi.mock('../announcements/AnnouncementsFeed', () => ({ default: () => null }))
+vi.mock('../../lib/calendar', () => ({ addToCalendar: vi.fn().mockResolvedValue(undefined) }))
 
 const me: Member = {
   id: 'me', full_name: 'Ada Obi', phone: '+2348031234567', unit: null, level: 200,
@@ -61,4 +64,15 @@ test('without a connection it says so, instead of claiming the roster is not out
   const duty = await screen.findByRole('article', { name: 'Next duty' })
   expect(await within(duty).findByText(/You're offline/)).toBeInTheDocument()
   expect(within(duty).queryByText('Awaiting roster')).not.toBeInTheDocument()
+})
+
+test('the next duty can be added to the calendar with my post', async () => {
+  vi.mocked(fetchNextDuty).mockResolvedValue({
+    event: { id: 'e', week_start: '2026-10-04', kind: 'monday_service', starts_at: inTwoDays },
+    assignment: { week_start: '2026-10-04', member_id: 'me', unit: 'stage', northgate: false },
+  })
+  render(<HomePage />)
+  const duty = await screen.findByRole('article', { name: 'Next duty' })
+  await userEvent.click(await within(duty).findByRole('button', { name: 'Add to calendar' }))
+  expect(addToCalendar).toHaveBeenCalledWith(expect.objectContaining({ id: 'e', title: 'Monday Service · Stage', start: inTwoDays }))
 })

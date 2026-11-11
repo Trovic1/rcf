@@ -109,7 +109,7 @@ export default function RosterPage() {
             <Perforation />
             <ul className="divide-y divide-dashed divide-rule">
               {data.events.map((e) => (
-                <EventRow key={e.id} event={e} memberId={member!.id} isExec={isExec}
+                <EventRow key={e.id} event={e} assignment={mine ?? null} memberId={member!.id} isExec={isExec}
                   unavailable={unavailable.find((u) => u.event_id === e.id)} onChange={() => void loadUnavailable()} />
               ))}
             </ul>

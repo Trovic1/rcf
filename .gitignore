@@ -28,3 +28,5 @@ brand/*-x8.png
 firebase-service-account*.json
 *-firebase-adminsdk-*.json
 dist-apk/
+oc-hub-latest.apk
+oc-hub-latest.txt

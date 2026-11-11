@@ -48,5 +48,9 @@ Build and release:
   Vercel deploys the website from `main` automatically.
 - In-app update banner: only after publishing with `node scripts/publish-release.mjs <apk> <run-number> "notes"`
   (writes `latest.json` to the prod `releases` bucket). Publish only when app code changed.
+- The owner always wants the newest app in the project folder (`code/rcf` on the PC): `publish-release.mjs` copies
+  the published APK to `oc-hub-latest.apk` (+ `oc-hub-latest.txt` with the version), both git-ignored. When giving
+  release steps, always include the publish step so this copy is refreshed. Delete `dist-apk/` before
+  `gh run download` (it refuses to overwrite, and a stale APK would be published).
 - `.github/workflows/supabase-keepalive.yml` calls `rpc/is_approved` on both Supabase projects 3 times a day so free projects don't pause
   (only successful queries count as activity; refused 401 queries did not).

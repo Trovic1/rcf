@@ -6,6 +6,29 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-11 — Add duty to calendar; newest APK kept in the project folder
+
+**Why:** picked from the feature list: one tap to put a duty in your phone's calendar. The owner also asked to
+always have the latest app in `code/rcf`.
+
+**Changes**
+- `src/lib/calendar.ts`: `googleCalendarUrl()`, `icsFile()` (one VEVENT, UID per event so re-adding updates it,
+  alert 1 hour before, CRLF, escaped text), `addToCalendar()` (Android app → Google Calendar "new event" link via
+  an outside link, which Capacitor hands to Android like the update banner's download; website → `.ics` download).
+- `src/features/roster/dutyCalendar.ts`: `postLabel()` (shared with Home) and `dutyCalendarItem()`: title
+  "Sunday Service · Sound" / "Thanksgiving Service · Power" / "Unit Meeting"; 3 hours long, 2 for the meeting.
+- "Add to calendar" button on Home's next duty and on every upcoming service in Roster → My post.
+- `scripts/publish-release.mjs`: after publishing, copies the APK to `oc-hub-latest.apk` and writes
+  `oc-hub-latest.txt` (version, time, notes) in the project folder; both git-ignored. Rule added to `CLAUDE.md`.
+
+**Checks**
+- `npm test`: 273 passed (8 new: Google link, .ics, duty titles/posts/lengths, Home and Roster buttons).
+- `npm run build`: OK. Not tried on a phone yet: the Android hand-off of the Google Calendar link and the iPhone
+  .ics import should be checked on real devices after release.
+- GitHub Actions / Vercel: see below once they finish.
+
+**App release:** needed (app code changed) — pending.
+
 ## 2026-11-11 — Special services on any day
 
 **Why:** some weeks have an extra service on a non-service day (e.g. a special Tuesday). Admins asked to add one

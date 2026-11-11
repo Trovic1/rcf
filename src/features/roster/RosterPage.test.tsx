@@ -5,12 +5,14 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import type { Member } from '../../lib/types'
 import * as api from './api'
 import * as att from './attendanceApi'
+import { addToCalendar } from '../../lib/calendar'
 import RosterPage from './RosterPage'
 import type { Assignment, RosterEvent } from './types'
 import { addDays, weekEvents, weekStartFor } from './weeks'
 
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../../lib/share', () => ({ shareText: vi.fn() }))
+vi.mock('../../lib/calendar', () => ({ addToCalendar: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('./attendanceApi', () => ({ fetchMyUnavailability: vi.fn().mockResolvedValue([]), markUnavailable: vi.fn(), withdrawUnavailable: vi.fn() }))
 vi.mock('./api', () => ({
   fetchWeek: vi.fn(), fetchPreviousAssignments: vi.fn(), fetchRosterMembers: vi.fn(), fetchServiceTimes: vi.fn(), fetchNorthgateCounts: vi.fn(),
@@ -201,4 +203,12 @@ test('an admin removes a special service', async () => {
   setup('admin', { ...published, events: [...events, special] })
   await userEvent.click(await screen.findByRole('button', { name: 'Remove Special Service' }))
   expect(api.deleteSpecialService).toHaveBeenCalledWith('sp')
+})
+
+test('a member adds an upcoming service to their calendar with their unit', async () => {
+  const future = events.map((e) => ({ ...e, starts_at: new Date(Date.now() + 86_400_000).toISOString() }))
+  setup('organizer', { ...published, events: future })
+  const mine = await screen.findByRole('region', { name: 'My post' })
+  await userEvent.click(within(mine).getByRole('button', { name: 'Add Sunday Service to calendar' }))
+  expect(addToCalendar).toHaveBeenCalledWith(expect.objectContaining({ id: future[0].id, title: 'Sunday Service · Sound' }))
 })
