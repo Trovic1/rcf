@@ -6,6 +6,30 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-11 — OBS: connect by scanning the QR code
+
+**Why:** owner asked to scan the OBS WebSocket connect QR instead of typing the laptop's IP, port and password.
+
+**Changes**
+- `@capacitor-mlkit/barcode-scanning@7.5.0` (Capacitor 7). Uses `scan()`, Google's code scanner from Play services:
+  no CAMERA permission needed. `AndroidManifest.xml` gets `com.google.mlkit.vision.DEPENDENCIES = barcode_ui` so
+  Play services downloads the scanner module at install; `npx cap sync android` added the plugin to
+  `capacitor.build.gradle` / `capacitor.settings.gradle`.
+- `src/features/obs/obsQr.ts`: `parseObsQr()` reads `obsws://IP:PORT/PASSWORD` (no password when OBS auth is off;
+  password kept exactly; port defaults to 4455).
+- `src/features/obs/scanQr.ts`: `scanQrCode()` → code / cancelled / preparing (module still downloading: starts the
+  install and asks to try again) / unavailable (e.g. no Play services).
+- OBS → Connect card: **Scan OBS QR code** button (Android app only) with a hint where the QR is in OBS; a good scan
+  fills the fields, saves them and connects straight away; a non-OBS QR explains where to find the right one.
+
+**Checks**
+- `npm test`: 285 passed (9 new: QR parsing and the scan button flows). `npm run build`: OK. `npx cap sync android`: OK.
+- The native scanner can only be tried on a phone: check after release (first scan may say "getting the scanner
+  ready" while Play services downloads it).
+- GitHub Actions / Vercel: see below once they finish.
+
+**App release:** needed (with dark mode) — pending.
+
 ## 2026-11-11 — Dark mode
 
 **Why:** picked from the feature list, for night-time use in the hostel.

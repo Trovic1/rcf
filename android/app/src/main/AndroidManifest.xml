@@ -25,6 +25,9 @@
 
         </activity>
 
+        <!-- Google code scanner (OBS QR): Play services downloads the scanner module when the app is installed -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

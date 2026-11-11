@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ObsState } from './obsClient'
 import ObsPage from './ObsPage'
-import { obs, useObs } from './obsStore'
+import { obs, saveConnection, useObs } from './obsStore'
+import { canScan, scanQrCode } from './scanQr'
 
 vi.mock('./obsStore', () => ({
   obs: {
@@ -15,6 +16,8 @@ vi.mock('./obsStore', () => ({
   loadSavedConnection: vi.fn(() => null),
   saveConnection: vi.fn(),
 }))
+
+vi.mock('./scanQr', () => ({ canScan: vi.fn(() => false), scanQrCode: vi.fn() }))
 
 const idle: ObsState = {
   status: 'idle', error: null, scenes: [], program: null,
@@ -31,7 +34,10 @@ function show(state: ObsState) {
   render(<ObsPage />)
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(canScan).mockReturnValue(false)
+})
 
 test('connecting uses the typed address and remembers it', async () => {
   show(idle)
@@ -109,4 +115,37 @@ test('a failed action is still shown while it reconnects (e.g. go-live may not h
   rerender(<ObsPage />)
   expect(await screen.findByText(/may not have happened/)).toBeInTheDocument()
   expect(screen.getByText(/Lost connection to OBS/)).toBeInTheDocument()
+})
+
+test('the website has no scan button (no camera scanner there)', () => {
+  show(idle)
+  expect(screen.queryByRole('button', { name: /Scan OBS QR/ })).not.toBeInTheDocument()
+})
+
+test('scanning the OBS connect QR fills the details and connects', async () => {
+  vi.mocked(canScan).mockReturnValue(true)
+  vi.mocked(scanQrCode).mockResolvedValue({ kind: 'code', text: 'obsws://192.168.1.20:4455/s3cret' })
+  show(idle)
+  await userEvent.click(screen.getByRole('button', { name: 'Scan OBS QR code' }))
+  const config = { host: '192.168.1.20', port: 4455, password: 's3cret' }
+  expect(saveConnection).toHaveBeenCalledWith(config)
+  expect(obs.connect).toHaveBeenCalledWith(config)
+  expect(screen.getByLabelText('OBS laptop address')).toHaveValue('192.168.1.20')
+})
+
+test('a QR that is not from OBS says where to find the right one, and does not connect', async () => {
+  vi.mocked(canScan).mockReturnValue(true)
+  vi.mocked(scanQrCode).mockResolvedValue({ kind: 'code', text: 'https://example.com' })
+  show(idle)
+  await userEvent.click(screen.getByRole('button', { name: 'Scan OBS QR code' }))
+  expect(await screen.findByText(/Show Connect Info, and scan the QR there/)).toBeInTheDocument()
+  expect(obs.connect).not.toHaveBeenCalled()
+})
+
+test('the first scan may need the scanner to download; it says so', async () => {
+  vi.mocked(canScan).mockReturnValue(true)
+  vi.mocked(scanQrCode).mockResolvedValue({ kind: 'preparing' })
+  show(idle)
+  await userEvent.click(screen.getByRole('button', { name: 'Scan OBS QR code' }))
+  expect(await screen.findByText(/Getting the scanner ready/)).toBeInTheDocument()
 })

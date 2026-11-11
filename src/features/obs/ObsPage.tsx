@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { Circle, Mic, MicOff, Plug, Radio, Unplug, Video, WifiOff } from 'lucide-react'
+import { Circle, Mic, MicOff, Plug, QrCode, Radio, Unplug, Video, WifiOff } from 'lucide-react'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Field from '../../ui/Field'
 import GetAppLink from '../../ui/GetAppLink'
@@ -8,6 +8,8 @@ import HoldButton from '../../ui/HoldButton'
 import Stamp from '../../ui/Stamp'
 import { timecode } from './format'
 import { loadSavedConnection, obs, saveConnection, useObs } from './obsStore'
+import { parseObsQr } from './obsQr'
+import { canScan, scanQrCode } from './scanQr'
 
 function useTick(active: boolean) {
   const [now, setNow] = useState(() => Date.now())
@@ -28,6 +30,8 @@ export default function ObsPage() {
   const [port, setPort] = useState(String(saved?.port ?? 4455))
   const [password, setPassword] = useState(saved?.password ?? '')
   const [actionError, setActionError] = useState<string | null>(null)
+  const [scanNote, setScanNote] = useState<string | null>(null)
+  const [scanning, setScanning] = useState(false)
   const live = s.status === 'connected'
   const now = useTick(s.streaming.active || s.recording.active)
   // a secure (https) website can't open ws:// connections to the church laptop; the app and local builds can
@@ -45,6 +49,36 @@ export default function ObsPage() {
     const config = { host: host.trim(), port: Number(port) || 4455, password }
     saveConnection(config)
     await obs.connect(config)
+  }
+
+  /** Scan the QR from OBS → Tools → WebSocket Server Settings → Show Connect Info, then connect straight away. */
+  async function scan() {
+    setScanNote(null)
+    setScanning(true)
+    try {
+      const result = await scanQrCode()
+      if (result.kind === 'cancelled') return
+      if (result.kind === 'preparing') {
+        setScanNote('Getting the scanner ready on this phone (needs internet once). Try again in a minute.')
+        return
+      }
+      if (result.kind === 'unavailable') {
+        setScanNote(`Can't scan here: ${result.message} Type the details instead.`)
+        return
+      }
+      const config = parseObsQr(result.text)
+      if (!config) {
+        setScanNote("That isn't the OBS code. In OBS open Tools → WebSocket Server Settings → Show Connect Info, and scan the QR there.")
+        return
+      }
+      setHost(config.host)
+      setPort(String(config.port))
+      setPassword(config.password)
+      saveConnection(config)
+      await obs.connect(config)
+    } finally {
+      setScanning(false)
+    }
   }
 
   async function act(fn: () => Promise<void>) {
@@ -91,6 +125,15 @@ export default function ObsPage() {
         <Coupon as="section" aria-label="Connect to OBS">
           <CouponHead><Plug aria-hidden="true" size={14} strokeWidth={2.5} /> Connect</CouponHead>
           <form onSubmit={connect} className="flex flex-col gap-4 px-5 pb-5 pt-4">
+            {canScan() && (
+              <>
+                <button type="button" data-offline-ok className="btn btn-navy w-full" disabled={scanning} onClick={() => void scan()}>
+                  <QrCode aria-hidden="true" size={18} strokeWidth={2.25} /> {scanning ? 'Scanning…' : 'Scan OBS QR code'}
+                </button>
+                <p className="-mt-2 text-sm text-ink-2">In OBS: Tools → WebSocket Server Settings → Show Connect Info. Or type the details below.</p>
+                {scanNote && <p role="status" className="rounded-md bg-carbon-wash px-3 py-2 text-sm text-ink">{scanNote}</p>}
+              </>
+            )}
             <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
               <Field label="OBS laptop address" hint="e.g. 192.168.1.20">
                 <input className="field-input tnum" inputMode="decimal" autoCapitalize="off" autoCorrect="off" value={host} onChange={(e) => setHost(e.target.value)} />
