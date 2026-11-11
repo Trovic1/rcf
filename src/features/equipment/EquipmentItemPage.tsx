@@ -121,13 +121,13 @@ export default function EquipmentItemPage() {
                 <div key={c.key} className="flex items-center justify-between gap-3">
                   <label htmlFor={`count-${c.key}`} className={`font-semibold ${c.tone}`}>{c.label}</label>
                   <div className="flex items-center gap-1.5">
-                    <button type="button" aria-label={c.less} className="grid size-11 place-items-center rounded-md bg-stock text-navy disabled:opacity-40"
+                    <button type="button" aria-label={c.less} className="grid size-11 place-items-center rounded-md bg-stock text-ink disabled:opacity-40"
                       disabled={form[c.key] === 0} onClick={() => setCount(c.key, form[c.key] - 1)}>
                       <Minus aria-hidden="true" size={17} />
                     </button>
                     <input id={`count-${c.key}`} className="field-input tnum !w-16 text-center" inputMode="numeric"
                       value={String(form[c.key])} onChange={(e) => setCount(c.key, Number(e.target.value.replace(/\D/g, '')))} />
-                    <button type="button" aria-label={c.more} className="grid size-11 place-items-center rounded-md bg-stock text-navy"
+                    <button type="button" aria-label={c.more} className="grid size-11 place-items-center rounded-md bg-stock text-ink"
                       onClick={() => setCount(c.key, form[c.key] + 1)}>
                       <Plus aria-hidden="true" size={17} />
                     </button>

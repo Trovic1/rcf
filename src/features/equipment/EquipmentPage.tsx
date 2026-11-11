@@ -80,7 +80,7 @@ export default function EquipmentPage() {
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filter by unit">
           {filters.map(([f, label]) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-              className={`caps min-h-11 shrink-0 rounded-full px-4 text-[0.78rem] ${filter === f ? 'bg-navy text-yellow' : 'bg-white text-navy'}`}>
+              className={`caps min-h-11 shrink-0 rounded-full px-4 text-[0.78rem] ${filter === f ? 'bg-navy text-yellow' : 'bg-coupon text-ink'}`}>
               {label}
             </button>
           ))}

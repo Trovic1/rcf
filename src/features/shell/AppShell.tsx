@@ -65,7 +65,7 @@ export default function AppShell() {
       </header>
       <UpdateBanner />
       {!online && (
-        <div role="status" aria-label="Offline" className="bg-ink-2 text-white">
+        <div role="status" aria-label="Offline" className="bg-[#4a4766] text-white">
           <p className="mx-auto flex max-w-xl items-start gap-2.5 px-5 py-2.5 text-[0.88rem] leading-snug">
             <WifiOff aria-hidden="true" size={17} className="mt-0.5 shrink-0" />
             <span><span className="font-bold">You're offline.</span> Power logging and the OBS remote still work; everything else waits until you're back.</span>

@@ -7,7 +7,7 @@ export default function PeriodSwitcher({ label, unit, onStep, nextDisabled = fal
   onStep: (direction: -1 | 1) => void
   nextDisabled?: boolean
 }) {
-  const btn = 'grid size-11 place-items-center rounded-md text-ink hover:bg-white disabled:opacity-30'
+  const btn = 'grid size-11 place-items-center rounded-md text-ink hover:bg-coupon disabled:opacity-30'
   return (
     <div className="flex items-center justify-between gap-2">
       <button aria-label={`Previous ${unit}`} className={btn} onClick={() => onStep(-1)}>

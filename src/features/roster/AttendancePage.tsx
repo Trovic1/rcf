@@ -122,7 +122,7 @@ export default function AttendancePage() {
                   <div className="grid grid-cols-3 overflow-hidden rounded-md border-2 border-rule">
                     {OPTIONS.map((o) => (
                       <label key={o.value}
-                        className={`caps flex h-11 cursor-pointer items-center justify-center text-[0.75rem] has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-yellow ${current === o.value ? o.on : 'bg-white text-ink-2'}`}>
+                        className={`caps flex h-11 cursor-pointer items-center justify-center text-[0.75rem] has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-yellow ${current === o.value ? o.on : 'bg-coupon text-ink-2'}`}>
                         <input type="radio" name={`att-${m.id}`} value={o.value} checked={current === o.value} className="sr-only"
                           onChange={() => setStatus((s) => ({ ...s, [m.id]: o.value }))} />
                         {o.label}

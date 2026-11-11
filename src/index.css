@@ -38,6 +38,24 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Dark mode: same brand navy and yellow; the paper turns to ink-dark stock and the text to light lavender.
+   Set on <html data-theme="dark"> by src/lib/theme.ts (saved choice, or the phone's setting). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-coupon: #1c1742;
+  --color-stock: #0b0918;
+  --color-rule: #3a3268;
+  --color-ink: #f1effa;
+  --color-ink-2: #b4aed6;
+  --color-carbon: #c6b3ff;
+  --color-carbon-wash: #2c2459;
+  --color-void: #ff6b7d;
+  --color-ok: #4fcb92;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 @layer base {
   html {
     background: var(--color-navy);
@@ -275,6 +293,15 @@
   }
   .stamp-press {
     animation: stamp-press 420ms var(--ease-out-expo) both;
+  }
+  /* "multiply" ink disappears on dark paper */
+  :root[data-theme="dark"] .stamp {
+    mix-blend-mode: normal;
+  }
+  :root[data-theme="dark"] .coupon {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.05),
+      0 8px 24px -12px rgb(0 0 0 / 0.6);
   }
 }
 

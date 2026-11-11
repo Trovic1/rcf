@@ -138,7 +138,7 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
         </ul>
         {warnings.length > 0 && (
           <div className="flex flex-col gap-1 bg-yellow/25 px-4 py-3">
-            {warnings.map((w) => <p key={w} className="text-sm font-medium text-navy">{w}</p>)}
+            {warnings.map((w) => <p key={w} className="text-sm font-medium text-ink">{w}</p>)}
           </div>
         )}
         {late.length > 0 && (

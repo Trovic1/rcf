@@ -4,7 +4,7 @@ const TONE: Record<StampTone, string> = {
   carbon: 'text-carbon',
   void: 'text-void',
   ok: 'text-ok',
-  navy: 'text-navy',
+  navy: 'text-ink',
 }
 
 /** An inked rubber stamp. `press` plays the one-time stamp-down animation. */

@@ -6,6 +6,29 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-11 — Dark mode
+
+**Why:** picked from the feature list, for night-time use in the hostel.
+
+**Changes**
+- `src/lib/theme.ts`: preference `system | light | dark` in localStorage `rcf.theme` (System = removed), applied as
+  `<html data-theme>`; follows the phone's dark-mode switch while on System. `index.html` sets it before the first
+  paint (no light flash); `main.tsx` calls `initTheme()`.
+- `src/index.css`: `:root[data-theme="dark"]` overrides the paper/text tokens (coupon #1c1742, stock #0b0918,
+  rule, ink, ink-2, carbon, carbon-wash, void, ok) and sets `color-scheme: dark`; navy and yellow stay the same.
+  Stamps drop `mix-blend-mode: multiply` in dark (it hid them); coupon shadow tuned.
+- Hard-coded colours that wouldn't flip changed to tokens: `text-navy` on light chips → `text-ink` (Stamp navy
+  tone, OBS mute, roster warnings, Power reason chips/log icons, Equipment +/−), `bg-white` → `bg-coupon`
+  (Equipment filter, PeriodSwitcher hover, attendance options); offline bar fixed to its old #4a4766.
+- `src/ui/ThemeSwitch.tsx`: Appearance row (System / Light / Dark) at the bottom of Home's Member pass.
+
+**Checks**
+- `npm test`: 276 passed (3 new theme tests). `npm run build`: OK.
+- Looked at sign-in, Home, Roster (with a special service) and Power in light and dark in Chromium (Playwright,
+  sample data): readable, brand colours intact, light mode unchanged.
+
+**App release:** needed — will ship together with the OBS QR scanner.
+
 ## 2026-11-11 — Add duty to calendar; newest APK kept in the project folder
 
 **Why:** picked from the feature list: one tap to put a duty in your phone's calendar. The owner also asked to

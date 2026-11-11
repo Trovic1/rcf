@@ -175,7 +175,7 @@ export default function PowerPage() {
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Common reasons">
                     {RUN_REASONS.map((r) => (
                       <button key={r} type="button" data-offline-ok aria-pressed={reason === r}
-                        className={`caps min-h-11 rounded-full px-4 text-[0.8rem] ${reason === r ? 'bg-navy text-yellow' : 'bg-stock text-navy'}`}
+                        className={`caps min-h-11 rounded-full px-4 text-[0.8rem] ${reason === r ? 'bg-navy text-yellow' : 'bg-stock text-ink'}`}
                         onClick={() => setReason(r)}>
                         {r}
                       </button>
@@ -235,7 +235,7 @@ export default function PowerPage() {
             <Coupon as="div" className="divide-y divide-dashed divide-rule">
               {entries.filter((e) => lagosDayKey(e.at) === day).map((e) => (
                 <div key={e.key} className="flex items-center gap-3 px-4 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-stock text-navy">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-md bg-stock text-ink">
                     <e.icon aria-hidden="true" size={17} strokeWidth={2.25} />
                   </span>
                   <div className="min-w-0 flex-1">

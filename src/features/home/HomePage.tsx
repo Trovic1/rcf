@@ -6,6 +6,7 @@ import { formatPhone } from '../../lib/phone'
 import { ROLE_LABELS } from '../../lib/types'
 import Coupon, { CouponField, CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
+import ThemeSwitch from '../../ui/ThemeSwitch'
 import UnitRibbon from '../../ui/UnitRibbon'
 import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
 import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
@@ -45,6 +46,11 @@ export default function HomePage() {
         <div className="flex items-center justify-between px-5 py-3">
           <span className="caps text-[0.75rem] text-ink-2">Member since</span>
           <span className="carbon text-[0.82rem]">{monthYear(member.created_at)}</span>
+        </div>
+        <Perforation />
+        <div className="flex flex-col gap-2 px-5 pb-4 pt-3">
+          <span className="caps text-[0.75rem] text-ink-2">Appearance</span>
+          <ThemeSwitch />
         </div>
       </Coupon>
     </div>

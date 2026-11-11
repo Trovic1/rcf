@@ -172,7 +172,7 @@ export default function ObsPage() {
                 <li key={input.name} className="flex items-center gap-3 px-4 py-3">
                   <button aria-label={input.muted ? `Unmute ${input.name}` : `Mute ${input.name}`} disabled={!live}
                     onClick={() => void act(() => obs.toggleMute(input.name))}
-                    className={`grid size-11 shrink-0 place-items-center rounded-md disabled:opacity-50 ${input.muted ? 'bg-void text-white' : 'bg-stock text-navy'}`}>
+                    className={`grid size-11 shrink-0 place-items-center rounded-md disabled:opacity-50 ${input.muted ? 'bg-void text-white' : 'bg-stock text-ink'}`}>
                     {input.muted ? <MicOff aria-hidden="true" size={19} /> : <Mic aria-hidden="true" size={19} />}
                   </button>
                   <div className="min-w-0 flex-1">
