@@ -1,6 +1,6 @@
 import { FIXED_UNIT_LEVEL, UNITS, UNIT_LABELS, type Level, type Member, type Unit } from '../../lib/types'
 import { lagosTime } from '../../ui/format'
-import type { Assignment, RosterEvent } from './types'
+import { eventLabel, type Assignment, type RosterEvent } from './types'
 import { weekLabel } from './weeks'
 
 type RosterMember = Pick<Member, 'id' | 'level' | 'unit'>
@@ -83,6 +83,20 @@ export function northgateWarnings(
   return [...new Set(warnings)]
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+/** "Tue" for an instant, in Lagos time (UTC+1). */
+function lagosWeekday(iso: string): string {
+  return WEEKDAYS[new Date(Date.parse(iso) + 3_600_000).getUTCDay()]
+}
+
+/** The days Northgate people serve in their unit ("Mon, Tue, Wed"): every service but Sunday's. */
+export function northgateUnitDays(events: RosterEvent[]): string {
+  const services = events
+    .filter((e) => e.kind === 'monday_service' || e.kind === 'wednesday_service' || e.kind === 'special_service')
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  return [...new Set(services.map((e) => lagosWeekday(e.starts_at)))].join(', ')
+}
+
 const UNIT_EMOJI: Record<Unit, string> = { sound: '🔊', stage: '🎤', multimedia: '🎥', power: '⚡' }
 
 export function rosterWhatsapp(weekStart: string, assignments: Assignment[], names: Record<string, string>, events: RosterEvent[]): string {
@@ -91,15 +105,18 @@ export function rosterWhatsapp(weekStart: string, assignments: Assignment[], nam
     return e ? lagosTime(e.starts_at) : '—'
   }
   const name = (id: string) => names[id] ?? 'Member'
+  const specials = events.filter((e) => e.kind === 'special_service').sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  const unitDays = northgateUnitDays(events)
   const lines = [
     `📋 *OC-HUB roster · ${weekLabel(weekStart)}*`,
     `Sun ${at('sunday_service')} · Mon ${at('monday_service')} · Wed ${at('wednesday_service')} · Unit meeting Fri ${at('unit_meeting')}`,
+    ...specials.map((e) => `✨ *${eventLabel(e)}:* ${lagosWeekday(e.starts_at)} ${lagosTime(e.starts_at)} (same units)`),
     '',
   ]
   for (const u of UNITS) {
     const people = assignments
       .filter((a) => a.unit === u)
-      .map((a) => (a.northgate ? `${name(a.member_id)} (Mon, Wed)` : name(a.member_id)))
+      .map((a) => (a.northgate && unitDays ? `${name(a.member_id)} (${unitDays})` : name(a.member_id)))
     lines.push(`${UNIT_EMOJI[u]} *${UNIT_LABELS[u]}:* ${people.length ? people.join(', ') : '—'}`)
   }
   const northgate = assignments.filter((a) => a.northgate).map((a) => name(a.member_id))

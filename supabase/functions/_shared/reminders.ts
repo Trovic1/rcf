@@ -1,7 +1,7 @@
 // Pure reminder logic shared by the send-reminders edge function (Deno) and the unit tests (Vitest).
 // No imports, so it runs unchanged in both.
 
-export type EventKind = 'sunday_service' | 'monday_service' | 'wednesday_service' | 'unit_meeting'
+export type EventKind = 'sunday_service' | 'monday_service' | 'wednesday_service' | 'unit_meeting' | 'special_service'
 export type Unit = 'sound' | 'stage' | 'multimedia' | 'power'
 
 export interface ReminderRule {
@@ -15,6 +15,8 @@ export interface ReminderEvent {
   id: string
   kind: EventKind
   starts_at: string
+  /** Only special services have one (optional). */
+  title?: string | null
 }
 
 const LAGOS_OFFSET = 3_600_000 // Lagos is UTC+1 all year
@@ -25,6 +27,11 @@ const EVENT_LABELS: Record<EventKind, string> = {
   monday_service: 'Monday Service',
   wednesday_service: 'Wednesday Service',
   unit_meeting: 'Unit meeting',
+  special_service: 'Special Service',
+}
+
+function eventLabel(event: ReminderEvent): string {
+  return event.title?.trim() || EVENT_LABELS[event.kind]
 }
 const UNIT_LABELS: Record<Unit, string> = { sound: 'Sound', stage: 'Stage', multimedia: 'Multimedia', power: 'Power' }
 
@@ -36,11 +43,17 @@ function lagosClock(iso: string): string {
   return new Date(Date.parse(iso) + LAGOS_OFFSET).toISOString().slice(11, 16)
 }
 
-/** The instant a rule sends for an event: N days before, at the rule's Lagos time. */
+const SPECIAL_LEAD = 3 * 3_600_000
+
+/**
+ * The instant a rule sends for an event: N days before, at the rule's Lagos time.
+ * Special services can start at any hour, so theirs goes no later than 3 hours before the start.
+ */
 export function sendMoment(event: ReminderEvent, rule: ReminderRule): number {
   const day = Date.parse(`${lagosDate(event.starts_at)}T00:00:00Z`) - rule.days_before * DAY
   const [h, m] = rule.send_time.split(':').map(Number)
-  return day + (h * 60 + m) * 60_000 - LAGOS_OFFSET
+  const at = day + (h * 60 + m) * 60_000 - LAGOS_OFFSET
+  return event.kind === 'special_service' ? Math.min(at, Date.parse(event.starts_at) - SPECIAL_LEAD) : at
 }
 
 /** Events whose reminder is due now: rule on, send time reached, event not started, not yet sent. */
@@ -60,7 +73,7 @@ export function reminderMessage(
   // from the moment it is actually sent, so a late reminder (published after midnight) still reads right
   const when = lagosDate(now.toISOString()) === lagosDate(event.starts_at) ? 'today' : 'tomorrow'
   const time = lagosClock(event.starts_at)
-  const label = EVENT_LABELS[event.kind]
+  const label = eventLabel(event)
 
   if (event.kind === 'unit_meeting') {
     return { title: `Unit meeting ${when} · ${time}`, body: `Unit meeting ${when} at ${time}. All members are expected.` }
@@ -98,7 +111,7 @@ export function startMessage(
   event: ReminderEvent,
   assignment: { unit: Unit | null; northgate: boolean } | null,
 ): { title: string; body: string } {
-  const label = EVENT_LABELS[event.kind]
+  const label = eventLabel(event)
   const title = `${label} starts now · ${lagosClock(event.starts_at)}`
   if (event.kind === 'unit_meeting') return { title, body: 'The unit meeting is starting. All members are expected.' }
   if (assignment?.northgate && event.kind === 'sunday_service') return { title, body: `${label} is starting. You're at Northgate.` }
@@ -132,6 +145,6 @@ export function longRunMessage(startedAt: string, now: Date): { title: string; b
 export function unavailableMessage(name: string, event: ReminderEvent, reason: string): { title: string; body: string } {
   return {
     title: `${name} can't make it`,
-    body: `${EVENT_LABELS[event.kind]}, ${lagosDay(event.starts_at)} · ${lagosClock(event.starts_at)}. Reason: ${reason}`,
+    body: `${eventLabel(event)}, ${lagosDay(event.starts_at)} · ${lagosClock(event.starts_at)}. Reason: ${reason}`,
   }
 }

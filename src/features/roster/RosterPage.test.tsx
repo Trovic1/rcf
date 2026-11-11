@@ -7,7 +7,7 @@ import * as api from './api'
 import * as att from './attendanceApi'
 import RosterPage from './RosterPage'
 import type { Assignment, RosterEvent } from './types'
-import { weekEvents, weekStartFor } from './weeks'
+import { addDays, weekEvents, weekStartFor } from './weeks'
 
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../../lib/share', () => ({ shareText: vi.fn() }))
@@ -15,7 +15,7 @@ vi.mock('./attendanceApi', () => ({ fetchMyUnavailability: vi.fn().mockResolvedV
 vi.mock('./api', () => ({
   fetchWeek: vi.fn(), fetchPreviousAssignments: vi.fn(), fetchRosterMembers: vi.fn(), fetchServiceTimes: vi.fn(), fetchNorthgateCounts: vi.fn(),
   createDraftWeek: vi.fn(), replaceAssignments: vi.fn(), updateAssignment: vi.fn(), addAssignment: vi.fn(),
-  setEventTime: vi.fn(), publishWeek: vi.fn(), deleteWeek: vi.fn(),
+  setEventTime: vi.fn(), publishWeek: vi.fn(), deleteWeek: vi.fn(), addSpecialService: vi.fn(), deleteSpecialService: vi.fn(),
 }))
 
 const ws = weekStartFor()
@@ -46,7 +46,7 @@ function setup(role: Member['role'], data: api.WeekData) {
   vi.mocked(api.fetchRosterMembers).mockResolvedValue(members)
   vi.mocked(api.fetchServiceTimes).mockResolvedValue(times)
   vi.mocked(api.fetchNorthgateCounts).mockResolvedValue({})
-  for (const fn of [api.createDraftWeek, api.updateAssignment, api.publishWeek, api.replaceAssignments, api.setEventTime]) {
+  for (const fn of [api.createDraftWeek, api.updateAssignment, api.publishWeek, api.replaceAssignments, api.setEventTime, api.addSpecialService, api.deleteSpecialService]) {
     vi.mocked(fn).mockReset().mockResolvedValue()
   }
   render(<MemoryRouter><RosterPage /></MemoryRouter>)
@@ -172,4 +172,33 @@ test('a slow answer for an earlier week cannot replace the week on screen', asyn
   const { act } = await import('@testing-library/react')
   await act(async () => { releaseSlow(otherTeam) })
   expect(within(screen.getByRole('region', { name: 'Team' })).getByText(/Bayo Ade/)).toBeInTheDocument() // still the latest week's team
+})
+
+test('an admin adds a named special service on any day of the week', async () => {
+  setup('admin', published)
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a special service' }))
+  const form = screen.getByRole('form', { name: 'Add a special service' })
+  const tuesday = addDays(ws, 2)
+  await userEvent.selectOptions(within(form).getByRole('combobox'), tuesday)
+  await userEvent.type(within(form).getByPlaceholderText('Special Service'), 'Thanksgiving Service')
+  await userEvent.click(within(form).getByRole('button', { name: 'Add service' }))
+  // starts at the usual weekday time (18:00 Lagos = 17:00 UTC)
+  expect(api.addSpecialService).toHaveBeenCalledWith(ws, `${tuesday}T17:00:00.000Z`, 'Thanksgiving Service')
+})
+
+test('special services show for everyone with their name, and Northgate people serve in their unit that day', async () => {
+  const special: RosterEvent = { id: 'sp', week_start: ws, kind: 'special_service', starts_at: `${addDays(ws, 2)}T17:00:00.000Z`, title: 'Thanksgiving Service' }
+  const withSpecial = { ...published, events: [...events, special].sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+    assignments: assignments.map((a) => (a.member_id === 'x1' ? { ...a, northgate: true } : a)) }
+  setup('organizer', withSpecial)
+  const mine = await screen.findByRole('region', { name: 'My post' })
+  expect(within(mine).getByText('Thanksgiving Service')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Team' })).getByText(/Bayo Ade \(Mon, Tue, Wed\)/)).toBeInTheDocument()
+})
+
+test('an admin removes a special service', async () => {
+  const special: RosterEvent = { id: 'sp', week_start: ws, kind: 'special_service', starts_at: `${addDays(ws, 2)}T17:00:00.000Z`, title: null }
+  setup('admin', { ...published, events: [...events, special] })
+  await userEvent.click(await screen.findByRole('button', { name: 'Remove Special Service' }))
+  expect(api.deleteSpecialService).toHaveBeenCalledWith('sp')
 })

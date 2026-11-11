@@ -9,7 +9,7 @@ import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
 import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
 import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
 import { useOnline } from '../../lib/useOnline'
-import { EVENT_LABELS } from '../roster/types'
+import { eventLabel } from '../roster/types'
 
 export default function HomePage() {
   const { member } = useAuth()
@@ -75,7 +75,7 @@ function NextDuty({ memberId }: { memberId: string }) {
       <CouponHead right={<span className="carbon text-[0.78rem] !text-yellow">{ticketDate()}</span>}>Next duty</CouponHead>
       <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3 px-5 pb-5 pt-4">
         <CouponField label="Service" className="col-span-3">
-          {duty ? <span className="text-[1.15rem] font-extrabold [font-stretch:90%]">{EVENT_LABELS[duty.event.kind]}</span> : <span className="text-ink-2/60">—</span>}
+          {duty ? <span className="text-[1.15rem] font-extrabold [font-stretch:90%]">{eventLabel(duty.event)}</span> : <span className="text-ink-2/60">—</span>}
         </CouponField>
         <CouponField label="Date"><span className="carbon text-[0.92rem]">{duty ? ticketDate(new Date(duty.event.starts_at)) : '— —'}</span></CouponField>
         <CouponField label="Time"><span className="carbon text-[0.92rem]">{duty ? lagosTime(duty.event.starts_at) : '--:--'}</span></CouponField>

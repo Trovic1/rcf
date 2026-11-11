@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
     const [{ data: mark }, { data: me }, { data: event }] = await Promise.all([
       db.from('unavailability').select('reason').eq('event_id', eventId).eq('member_id', user.id).maybeSingle(),
       db.from('members').select('full_name, status').eq('id', user.id).single(),
-      db.from('events').select('id, kind, starts_at').eq('id', eventId).single(),
+      db.from('events').select('id, kind, starts_at, title').eq('id', eventId).single(),
     ])
     if (!mark || !me || me.status !== 'approved' || !event || Date.parse(event.starts_at) <= Date.now()) return json({ error: 'Nothing to tell.' }, 404)
     const { error: told } = await db.from('unavailable_notices').insert({ event_id: eventId, member_id: user.id })
@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
   // Events from half an hour ago (for "starts now") to two days ahead (for advance reminders).
   const { data: events, error } = await db
     .from('events')
-    .select('id, kind, starts_at, week_start, roster_weeks!inner(status)')
+    .select('id, kind, starts_at, title, week_start, roster_weeks!inner(status)')
     .eq('roster_weeks.status', 'published')
     .gt('starts_at', new Date(now.getTime() - 30 * 60_000).toISOString())
     .lt('starts_at', new Date(now.getTime() + 2 * 86_400_000).toISOString())

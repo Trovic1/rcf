@@ -12,7 +12,7 @@ import { fetchRosterMembers, fetchWeek, type RosterMember, type WeekData } from 
 import { fetchMyUnavailability, type Unavailability } from './attendanceApi'
 import EventRow from './EventRow'
 import ManageRoster from './ManageRoster'
-import { rosterWhatsapp } from './shuffle'
+import { northgateUnitDays, rosterWhatsapp } from './shuffle'
 import { addDays, weekLabel, weekStartFor } from './weeks'
 
 const EMPTY: WeekData = { week: null, assignments: [], events: [] }
@@ -70,6 +70,7 @@ export default function RosterPage() {
   const visible = published || (isExec && !!data.week)
   const mine = data.assignments.find((a) => a.member_id === member?.id)
   const me = members.find((m) => m.id === member?.id)
+  const unitDays = northgateUnitDays(data.events)
 
   return (
     <div className="flex flex-col gap-5">
@@ -129,7 +130,7 @@ export default function RosterPage() {
                     <UnitRibbon unit={u} level={400} className="mt-0.5 w-24 shrink-0 justify-center" />
                     <p className="text-[0.95rem]">
                       {people.length
-                        ? people.map((a) => `${names[a.member_id] ?? 'Member'}${a.northgate ? ' (Mon, Wed)' : ''}`).join(', ')
+                        ? people.map((a) => `${names[a.member_id] ?? 'Member'}${a.northgate && unitDays ? ` (${unitDays})` : ''}`).join(', ')
                         : <span className="text-ink-2">No one yet</span>}
                     </p>
                   </div>

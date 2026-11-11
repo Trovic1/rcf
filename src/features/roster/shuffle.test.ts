@@ -170,3 +170,18 @@ test('rosterWhatsapp lists units, Northgate and times', () => {
     '⛪ *Northgate (Sunday):* Chidi, Dami',
   ].join('\n'))
 })
+
+test('rosterWhatsapp lists special services, and Northgate people serve in their unit on those days', () => {
+  const assignments: Assignment[] = [
+    { week_start: '2026-11-08', member_id: 'a', unit: 'sound', northgate: false },
+    { week_start: '2026-11-08', member_id: 'c', unit: 'power', northgate: true },
+  ]
+  const events: RosterEvent[] = [
+    ...weekEvents('2026-11-08', { sunday_service_time: '06:40', weekday_service_time: '18:00', meeting_time: '17:00' }, '17:00')
+      .map((e, i) => ({ ...e, id: String(i), week_start: '2026-11-08' })),
+    { id: 'tg', week_start: '2026-11-08', kind: 'special_service', starts_at: '2026-11-10T17:00:00Z', title: 'Thanksgiving Service' },
+  ]
+  const text = rosterWhatsapp('2026-11-08', assignments, { a: 'Ada', c: 'Chidi' }, events)
+  expect(text).toContain('✨ *Thanksgiving Service:* Tue 18:00 (same units)')
+  expect(text).toContain('⚡ *Power:* Chidi (Mon, Tue, Wed)')
+})

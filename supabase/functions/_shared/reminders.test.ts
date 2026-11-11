@@ -113,3 +113,34 @@ test('a reminder that goes out after midnight says today, not tomorrow', () => {
   // week published at 00:30 Sunday for the 06:40 service
   expect(reminderMessage(sunday, { unit: 'sound', northgate: false }, new Date('2026-10-10T23:30:00Z')).title).toBe('Sound today · 06:40')
 })
+
+describe('special services', () => {
+  const specialRules: ReminderRule[] = [...rules, { event_kind: 'special_service', days_before: 0, send_time: '14:00:00', enabled: true }]
+  // Tue 10 Nov 2026, 18:00 Lagos
+  const thanksgiving: ReminderEvent = { id: 'tg', kind: 'special_service', starts_at: '2026-11-10T17:00:00Z', title: 'Thanksgiving Service' }
+  // Thu 12 Nov 2026, 10:00 Lagos: before the 14:00 rule
+  const morning: ReminderEvent = { id: 'am', kind: 'special_service', starts_at: '2026-11-12T09:00:00Z', title: null }
+
+  it('reminds at the rule time like other services', () => {
+    expect(dueReminders([thanksgiving], specialRules, new Set(), new Date('2026-11-10T12:59:00Z'))).toEqual([])
+    expect(dueReminders([thanksgiving], specialRules, new Set(), new Date('2026-11-10T13:00:00Z')).map((e) => e.id)).toEqual(['tg'])
+  })
+
+  it('reminds a morning special 3 hours before it starts, not never', () => {
+    expect(dueReminders([morning], specialRules, new Set(), new Date('2026-11-12T05:59:00Z'))).toEqual([]) // 06:59 Lagos
+    expect(dueReminders([morning], specialRules, new Set(), new Date('2026-11-12T06:00:00Z')).map((e) => e.id)).toEqual(['am']) // 07:00
+  })
+
+  it('uses its own name, or "Special Service", with the member\'s unit', () => {
+    expect(reminderMessage(thanksgiving, { unit: 'stage', northgate: false }, new Date('2026-11-10T13:00:00Z'))).toEqual({
+      title: 'Stage today · 18:00',
+      body: "You're on Stage for Thanksgiving Service today at 18:00.",
+    })
+    expect(startMessage(morning, null).title).toBe('Special Service starts now · 10:00')
+  })
+
+  it('keeps Northgate people in their unit (Northgate is Sunday only)', () => {
+    expect(reminderMessage(thanksgiving, { unit: 'power', northgate: true }, new Date('2026-11-10T13:00:00Z')).body)
+      .toBe("You're on Power for Thanksgiving Service today at 18:00.")
+  })
+})

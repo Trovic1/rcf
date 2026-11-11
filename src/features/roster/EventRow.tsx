@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ClipboardCheck } from 'lucide-react'
 import { lagosTime, ticketDate } from '../../ui/format'
 import { markUnavailable, withdrawUnavailable, type Unavailability } from './attendanceApi'
-import { EVENT_LABELS, type RosterEvent } from './types'
+import { eventLabel, type RosterEvent } from './types'
 
 /** One service or meeting in the week: time, "can't make it" for members, register link for executives. */
 export default function EventRow({ event, memberId, isExec, unavailable, onChange }: {
@@ -47,12 +47,12 @@ export default function EventRow({ event, memberId, isExec, unavailable, onChang
     <li className="flex flex-col gap-2 px-5 py-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold">{EVENT_LABELS[event.kind]}</p>
+          <p className="font-semibold">{eventLabel(event)}</p>
           <p className="carbon text-[0.75rem]">{ticketDate(new Date(event.starts_at))}</p>
         </div>
         <div className="flex items-center gap-3">
           {isExec && (
-            <Link to={`/roster/attendance/${event.id}`} aria-label={`Register for ${EVENT_LABELS[event.kind]}`}
+            <Link to={`/roster/attendance/${event.id}`} aria-label={`Register for ${eventLabel(event)}`}
               className="caps flex h-11 items-center gap-1 rounded-md px-2 text-[0.75rem] text-carbon hover:bg-carbon-wash">
               <ClipboardCheck aria-hidden="true" size={15} /> Register
             </Link>
@@ -71,7 +71,7 @@ export default function EventRow({ event, memberId, isExec, unavailable, onChang
         </div>
       ) : upcoming && !asking ? (
         <button className="caps self-start text-[0.75rem] text-ink-2 underline" onClick={() => setAsking(true)}
-          aria-label={`Can't make it to ${EVENT_LABELS[event.kind]}`}>
+          aria-label={`Can't make it to ${eventLabel(event)}`}>
           Can't make it?
         </button>
       ) : null}

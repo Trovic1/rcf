@@ -11,6 +11,7 @@ import {
 } from './api'
 import { northgateWarnings, pickNorthgate, shuffleWeek, type DraftAssignment } from './shuffle'
 import { addDays, lagosInstant, weekEvents } from './weeks'
+import SpecialServices from './SpecialServices'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 
@@ -155,6 +156,8 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
           </>
         )}
       </Coupon>
+
+      <SpecialServices weekStart={weekStart} events={data.events} published={published} busy={busy} run={(a) => void run(a)} />
 
       {meeting && (
         <Coupon as="div">

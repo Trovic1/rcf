@@ -20,13 +20,19 @@ export interface Assignment {
   northgate: boolean
 }
 
-export type EventKind = 'sunday_service' | 'monday_service' | 'wednesday_service' | 'unit_meeting'
+export type EventKind = 'sunday_service' | 'monday_service' | 'wednesday_service' | 'unit_meeting' | 'special_service'
 
 export const EVENT_LABELS: Record<EventKind, string> = {
   sunday_service: 'Sunday Service',
   monday_service: 'Monday Service',
   wednesday_service: 'Wednesday Service',
   unit_meeting: 'Unit Meeting',
+  special_service: 'Special Service',
+}
+
+/** The event's name: a special service's own title, else its kind's label. */
+export function eventLabel(event: { kind: EventKind; title?: string | null }): string {
+  return event.title?.trim() || EVENT_LABELS[event.kind]
 }
 
 export interface RosterEvent {
@@ -34,6 +40,8 @@ export interface RosterEvent {
   week_start: string | null
   kind: EventKind
   starts_at: string
+  /** Only special services have one (optional). */
+  title?: string | null
 }
 
 export interface ServiceTimes {

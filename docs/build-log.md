@@ -6,6 +6,44 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-11 — Special services on any day
+
+**Why:** some weeks have an extra service on a non-service day (e.g. a special Tuesday). Admins asked to add one
+to the roster week; people should serve in the units they already have that week, like Monday and Wednesday.
+Friday (unit meeting) and Saturday (set-up) stay "everyone comes" days, not rostered services.
+
+**Changes**
+- Migrations `20261111000001_special_service_kind.sql` (new `special_service` event kind; separate file because a
+  new enum value can't be used in the transaction that adds it) and `20261111000002_special_services.sql`:
+  `events.title` (optional, 1–60 chars), several specials per week allowed (regular kinds still once a week),
+  a special must fall inside its Sunday–Saturday week (Lagos), reminder rule row (same day 14:00).
+- Roster → Manage roster → **Special services** card (`src/features/roster/SpecialServices.tsx`): pick a day of
+  the week (defaults to today), start time (defaults to the weekday service time), optional name; remove with a
+  warning that its attendance and "can't make it" notes go too. Executives/admins only (existing RLS).
+- Names show everywhere via `eventLabel()` (Home next duty, roster event rows, attendance). WhatsApp share lists
+  specials ("✨ *Thanksgiving Service:* Tue 18:00 (same units)"); Northgate people show the days they serve in
+  their unit, e.g. "(Mon, Tue, Wed)", on the Team card and in WhatsApp.
+- Reminders (`supabase/functions/_shared/reminders.ts`, `send-reminders`): specials use their name; the
+  reminder goes at the rule time or 3 hours before the start, whichever is earlier (so a morning special still
+  gets one). Northgate is Sunday only, so on specials they're told their unit.
+
+**Checks**
+- `npm test`: 265 passed (8 new: reminder timing/messages, WhatsApp text, add/remove/show in the roster screen).
+- `npm run build`: OK.
+- Migrations: all 16 applied cleanly to a local Postgres 16 (with Supabase stand-ins); checked several specials
+  per week OK, second Sunday service rejected, special outside its week rejected, blank name rejected,
+  admin can insert a special and an organizer is refused by RLS.
+- GitHub Actions Android build and Vercel: see below once they finish.
+
+**Deploy (owner, on the PC, in this order)**
+1. `npx supabase db push` against dev, then prod (adds the kind, column and rules).
+2. `npx supabase functions deploy send-reminders --project-ref jmyhfaawqxeucbgdflnx` (reminders know specials).
+3. Publish the APK from this push's Android build with `scripts/publish-release.mjs` so phones get the update.
+The website (Vercel) updates by itself; until step 1 is done, adding a special shows a database error and nothing
+else changes.
+
+**App release:** needed (app code changed) — pending step 3.
+
 ## 2026-10-30 — Keep-alive fix: successful queries, 3 times a day
 
 **Why:** `rcf-media-dev` was paused again on 29 Oct 09:11 although the keep-alive ran green on 25 and 28 Oct.

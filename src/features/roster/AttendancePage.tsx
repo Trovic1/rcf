@@ -8,7 +8,7 @@ import { lagosTime, ticketDate } from '../../ui/format'
 import { fetchRosterMembers, fetchWeek, type RosterMember } from './api'
 import { fetchEvent, fetchRegister, saveRegister, type AttendanceStatus, type TakenEvent } from './attendanceApi'
 import { isAdmin } from '../../lib/types'
-import { EVENT_LABELS } from './types'
+import { eventLabel } from './types'
 
 const OPTIONS: Array<{ value: AttendanceStatus; label: string; on: string }> = [
   { value: 'present', label: 'Present', on: 'bg-ok text-white' },
@@ -95,7 +95,7 @@ export default function AttendancePage() {
       <div className="flex items-end justify-between gap-3 px-1">
         <div>
           <h1 className="text-[1.5rem] font-extrabold leading-tight tracking-tight [font-stretch:90%]">
-            {event ? EVENT_LABELS[event.kind] : 'Attendance'}
+            {event ? eventLabel(event) : 'Attendance'}
           </h1>
           {event && <p className="carbon text-[0.78rem]">{ticketDate(new Date(event.starts_at))} · {lagosTime(event.starts_at)}</p>}
         </div>

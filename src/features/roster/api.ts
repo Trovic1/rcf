@@ -92,6 +92,17 @@ export async function setEventTime(eventId: string, startsAt: string): Promise<v
   check(await supabase.from('events').update({ starts_at: startsAt }).eq('id', eventId))
 }
 
+/** Adds an extra service (any day of the week); members serve in their unit for that week. */
+export async function addSpecialService(weekStart: string, startsAt: string, title: string): Promise<void> {
+  const name = title.trim()
+  check(await supabase.from('events').insert({ week_start: weekStart, kind: 'special_service', starts_at: startsAt, title: name || null }))
+}
+
+/** Removes a special service, with its attendance and "can't make it" notes. */
+export async function deleteSpecialService(eventId: string): Promise<void> {
+  check(await supabase.from('events').delete().eq('id', eventId).eq('kind', 'special_service'))
+}
+
 export async function publishWeek(weekStart: string, memberId: string): Promise<void> {
   check(
     await supabase.from('roster_weeks')

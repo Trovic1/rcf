@@ -9,7 +9,7 @@ export interface ReminderRule {
   enabled: boolean
 }
 
-const ORDER: EventKind[] = ['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting']
+const ORDER: EventKind[] = ['sunday_service', 'monday_service', 'wednesday_service', 'special_service', 'unit_meeting']
 
 export async function fetchRules(): Promise<ReminderRule[]> {
   const { data, error } = await supabase.from('reminder_rules').select('*')
@@ -25,7 +25,8 @@ export async function updateRule(kind: EventKind, patch: Partial<Omit<ReminderRu
 
 /** A same-day reminder set at or after the start time would never be sent (reminders only go before the start). */
 export function ruleProblem(rule: ReminderRule, times: ServiceTimes): string | null {
-  if (rule.days_before !== 0) return null
+  // special services have no fixed time; theirs also goes 3 hours before the start at the latest
+  if (rule.days_before !== 0 || rule.event_kind === 'special_service') return null
   const start = (rule.event_kind === 'sunday_service' ? times.sunday_service_time
     : rule.event_kind === 'unit_meeting' ? times.meeting_time : times.weekday_service_time).slice(0, 5)
   if (rule.send_time.slice(0, 5) < start) return null
