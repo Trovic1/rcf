@@ -98,9 +98,18 @@ export async function addSpecialService(weekStart: string, startsAt: string, tit
   check(await supabase.from('events').insert({ week_start: weekStart, kind: 'special_service', starts_at: startsAt, title: name || null }))
 }
 
-/** Removes a special service, with its attendance and "can't make it" notes. */
-export async function deleteSpecialService(eventId: string): Promise<void> {
-  check(await supabase.from('events').delete().eq('id', eventId).eq('kind', 'special_service'))
+/**
+ * Removes a service or the unit meeting from its week (e.g. no meeting this Friday), with its attendance and
+ * "can't make it" notes. Nobody is reminded about it any more.
+ */
+export async function deleteEvent(eventId: string): Promise<void> {
+  const rows = check(await supabase.from('events').delete().eq('id', eventId).select('id')) as Array<{ id: string }>
+  if (!rows.length) throw new Error('It could not be removed. Only executives and admins can change the roster.')
+}
+
+/** Puts a removed regular service (or the unit meeting) back into its week, at the usual time. */
+export async function restoreEvent(weekStart: string, kind: EventKind, startsAt: string): Promise<void> {
+  check(await supabase.from('events').insert({ week_start: weekStart, kind, starts_at: startsAt }))
 }
 
 export async function publishWeek(weekStart: string, memberId: string): Promise<void> {

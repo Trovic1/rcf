@@ -17,6 +17,7 @@
     "@capacitor/filesystem": "^7.1.9",
     "@capacitor/push-notifications": "^7.0.7",
     "@capacitor/share": "^7.0.4",
+    "@capawesome-team/capacitor-file-opener": "^7.0.1",
     "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource-variable/martian-mono": "^5.3.0",
     "@supabase/supabase-js": "^2.117.2",

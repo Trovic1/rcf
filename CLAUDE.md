@@ -30,7 +30,8 @@ Features (`src/features/*`, routes in `src/features/shell/ShellRoutes.tsx`):
   `send-reminders` mode `reset-password` → temporary password + `user_metadata.must_change_password` → the app forces
   "Choose a new password". Anyone can change theirs on the Member pass.
 - **home**: next duty (+ add to calendar), announcements feed with unread, birthdays (today + 7 days), own birthday, Appearance (dark mode).
-- **roster**: weekly roster (Sun/Mon/Wed + Friday meeting), shuffle, random Northgate team, publish/share,
+- **roster**: weekly roster (Sun/Mon/Wed + Friday meeting; executives can remove/add back any of them or add special
+  services in "This week's services"), shuffle, random Northgate team, publish/share,
   attendance register, "can't make it", reminder rules.
 - **power**: generator start/stop (with reason), fuel (receipt photo), maintenance, monthly summary (WhatsApp + PDF),
   offline queue (`src/lib/offlineQueue.ts`).
@@ -54,7 +55,8 @@ Build and release:
 - `npm test` (Vitest), `npm run build` (tsc + vite). DB RLS tests in `tests/db` need `.env.test.local` (dev project).
 - Push to `main` → `.github/workflows/android.yml` builds a signed APK (`1.0.<run number>`, artifact `oc-hub-apk`).
   Vercel deploys the website from `main` automatically.
-- In-app update banner: only after publishing with `node scripts/publish-release.mjs <apk> <run-number> "notes"`
+- In-app update banner (Android downloads the APK itself and opens the installer: `src/lib/inAppUpdate.ts`,
+  file-opener plugin, REQUEST_INSTALL_PACKAGES; falls back to the browser link): only after publishing with `node scripts/publish-release.mjs <apk> <run-number> "notes"`
   (writes `latest.json` to the prod `releases` bucket). Publish only when app code changed.
 - The owner always wants the newest app in the project folder (`code/rcf` on the PC): `publish-release.mjs` copies
   the published APK to `oc-hub-latest.apk` (+ `oc-hub-latest.txt` with the version), both git-ignored. When giving

@@ -185,3 +185,11 @@ test('rosterWhatsapp lists special services, and Northgate people serve in their
   expect(text).toContain('✨ *Thanksgiving Service:* Tue 18:00 (same units)')
   expect(text).toContain('⚡ *Power:* Chidi (Mon, Tue, Wed)')
 })
+
+test('rosterWhatsapp leaves out a service or meeting removed this week', () => {
+  const events: RosterEvent[] = weekEvents('2026-11-08', { sunday_service_time: '06:40', weekday_service_time: '18:00', meeting_time: '17:00' }, '17:00')
+    .map((e, i) => ({ ...e, id: String(i), week_start: '2026-11-08' }))
+    .filter((e) => e.kind !== 'unit_meeting' && e.kind !== 'monday_service')
+  const text = rosterWhatsapp('2026-11-08', [], {}, events)
+  expect(text.split('\n')[1]).toBe('Sun 06:40 · Wed 18:00')
+})

@@ -107,9 +107,17 @@ export function rosterWhatsapp(weekStart: string, assignments: Assignment[], nam
   const name = (id: string) => names[id] ?? 'Member'
   const specials = events.filter((e) => e.kind === 'special_service').sort((a, b) => a.starts_at.localeCompare(b.starts_at))
   const unitDays = northgateUnitDays(events)
+  // only what's on this week (a service or the meeting can be removed)
+  const has = (kind: RosterEvent['kind']) => events.some((e) => e.kind === kind)
+  const regularTimes = [
+    has('sunday_service') && `Sun ${at('sunday_service')}`,
+    has('monday_service') && `Mon ${at('monday_service')}`,
+    has('wednesday_service') && `Wed ${at('wednesday_service')}`,
+    has('unit_meeting') && `Unit meeting Fri ${at('unit_meeting')}`,
+  ].filter(Boolean).join(' · ')
   const lines = [
     `📋 *OC-HUB roster · ${weekLabel(weekStart)}*`,
-    `Sun ${at('sunday_service')} · Mon ${at('monday_service')} · Wed ${at('wednesday_service')} · Unit meeting Fri ${at('unit_meeting')}`,
+    ...(regularTimes ? [regularTimes] : []),
     ...specials.map((e) => `✨ *${eventLabel(e)}:* ${lagosWeekday(e.starts_at)} ${lagosTime(e.starts_at)} (same units)`),
     '',
   ]

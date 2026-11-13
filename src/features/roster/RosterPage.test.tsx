@@ -17,7 +17,7 @@ vi.mock('./attendanceApi', () => ({ fetchMyUnavailability: vi.fn().mockResolvedV
 vi.mock('./api', () => ({
   fetchWeek: vi.fn(), fetchPreviousAssignments: vi.fn(), fetchRosterMembers: vi.fn(), fetchServiceTimes: vi.fn(), fetchNorthgateCounts: vi.fn(),
   createDraftWeek: vi.fn(), replaceAssignments: vi.fn(), updateAssignment: vi.fn(), addAssignment: vi.fn(),
-  setEventTime: vi.fn(), publishWeek: vi.fn(), deleteWeek: vi.fn(), addSpecialService: vi.fn(), deleteSpecialService: vi.fn(),
+  setEventTime: vi.fn(), publishWeek: vi.fn(), deleteWeek: vi.fn(), addSpecialService: vi.fn(), deleteEvent: vi.fn(), restoreEvent: vi.fn(),
 }))
 
 const ws = weekStartFor()
@@ -48,7 +48,7 @@ function setup(role: Member['role'], data: api.WeekData) {
   vi.mocked(api.fetchRosterMembers).mockResolvedValue(members)
   vi.mocked(api.fetchServiceTimes).mockResolvedValue(times)
   vi.mocked(api.fetchNorthgateCounts).mockResolvedValue({})
-  for (const fn of [api.createDraftWeek, api.updateAssignment, api.publishWeek, api.replaceAssignments, api.setEventTime, api.addSpecialService, api.deleteSpecialService]) {
+  for (const fn of [api.createDraftWeek, api.updateAssignment, api.publishWeek, api.replaceAssignments, api.setEventTime, api.addSpecialService, api.deleteEvent, api.restoreEvent]) {
     vi.mocked(fn).mockReset().mockResolvedValue()
   }
   render(<MemoryRouter><RosterPage /></MemoryRouter>)
@@ -202,7 +202,7 @@ test('an admin removes a special service', async () => {
   const special: RosterEvent = { id: 'sp', week_start: ws, kind: 'special_service', starts_at: `${addDays(ws, 2)}T17:00:00.000Z`, title: null }
   setup('admin', { ...published, events: [...events, special] })
   await userEvent.click(await screen.findByRole('button', { name: 'Remove Special Service' }))
-  expect(api.deleteSpecialService).toHaveBeenCalledWith('sp')
+  expect(api.deleteEvent).toHaveBeenCalledWith('sp')
 })
 
 test('a member adds an upcoming service to their calendar with their unit', async () => {
@@ -211,4 +211,33 @@ test('a member adds an upcoming service to their calendar with their unit', asyn
   const mine = await screen.findByRole('region', { name: 'My post' })
   await userEvent.click(within(mine).getByRole('button', { name: 'Add Sunday Service to calendar' }))
   expect(addToCalendar).toHaveBeenCalledWith(expect.objectContaining({ id: future[0].id, title: 'Sunday Service · Sound' }))
+})
+
+test('an admin removes the unit meeting for a week, with a warning, and can add it back', async () => {
+  setup('admin', published)
+  const card = await screen.findByRole('region', { name: "This week's services" })
+  await userEvent.click(within(card).getByRole('button', { name: 'Remove Unit Meeting' }))
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/disappears from everyone's roster/))
+  expect(api.deleteEvent).toHaveBeenCalledWith(events.find((e) => e.kind === 'unit_meeting')!.id)
+})
+
+test('a removed service can be put back at its usual time', async () => {
+  setup('admin', { ...published, events: events.filter((e) => e.kind !== 'monday_service') })
+  const card = await screen.findByRole('region', { name: "This week's services" })
+  await userEvent.click(within(card).getByRole('button', { name: 'Add back Monday Service' }))
+  expect(api.restoreEvent).toHaveBeenCalledWith(ws, 'monday_service', events.find((e) => e.kind === 'monday_service')!.starts_at)
+})
+
+test('cancelling the warning removes nothing', async () => {
+  setup('admin', published)
+  vi.mocked(window.confirm).mockReturnValue(false)
+  const card = await screen.findByRole('region', { name: "This week's services" })
+  await userEvent.click(within(card).getByRole('button', { name: 'Remove Sunday Service' }))
+  expect(api.deleteEvent).not.toHaveBeenCalled()
+})
+
+test('organizers cannot remove services', async () => {
+  setup('organizer', published)
+  await screen.findByRole('region', { name: 'My post' })
+  expect(screen.queryByRole('region', { name: "This week's services" })).not.toBeInTheDocument()
 })

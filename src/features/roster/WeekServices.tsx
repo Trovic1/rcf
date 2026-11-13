@@ -1,15 +1,19 @@
 import { useState, type FormEvent } from 'react'
-import { Plus, Sparkles, Trash2 } from 'lucide-react'
-import Coupon, { CouponHead } from '../../ui/Coupon'
+import { CalendarDays, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import { lagosDayKey, lagosTime, ticketDate } from '../../ui/format'
-import { addSpecialService, deleteSpecialService, fetchServiceTimes } from './api'
-import { eventLabel, type RosterEvent } from './types'
-import { addDays, lagosInstant } from './weeks'
+import { addSpecialService, deleteEvent, fetchServiceTimes, restoreEvent } from './api'
+import { EVENT_LABELS, eventLabel, type EventKind, type RosterEvent } from './types'
+import { addDays, lagosInstant, weekEvents } from './weeks'
 
 const NAME_MAX = 60
+const REGULAR: EventKind[] = ['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting']
 
-/** Admin tool: extra services on any day of the week (e.g. a special Tuesday). Members serve in that week's units. */
-export default function SpecialServices({ weekStart, events, published, busy, run }: {
+/**
+ * Executive/admin tool: everything on this week (Sunday, Monday, Wednesday, the unit meeting, special services),
+ * each removable when it isn't happening; removed regular ones can be put back; special services added on any day.
+ */
+export default function WeekServices({ weekStart, events, published, busy, run }: {
   weekStart: string
   events: RosterEvent[]
   published: boolean
@@ -23,13 +27,33 @@ export default function SpecialServices({ weekStart, events, published, busy, ru
   const [time, setTime] = useState('18:00')
   const [name, setName] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const specials = events.filter((e) => e.kind === 'special_service')
+  const sorted = [...events].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+  const missing = REGULAR.filter((k) => !events.some((e) => e.kind === k))
 
   function open() {
     setAdding(true)
     setProblem(null)
     // the usual weekday service time, if it can be loaded
     void fetchServiceTimes().then((t) => setTime(t.weekday_service_time.slice(0, 5))).catch(() => {})
+  }
+
+  function remove(e: RosterEvent) {
+    const label = eventLabel(e)
+    const when = `${ticketDate(new Date(e.starts_at))}`
+    const warning = published
+      ? `Remove ${label} (${when}) from this week? It disappears from everyone's roster and nobody is reminded about it. Any attendance or "can't make it" notes for it are deleted too.`
+      : `Remove ${label} (${when}) from this week?`
+    if (!window.confirm(warning)) return
+    run(() => deleteEvent(e.id))
+  }
+
+  function putBack(kind: EventKind) {
+    run(async () => {
+      // the usual day and time for that service this week
+      const times = await fetchServiceTimes()
+      const usual = weekEvents(weekStart, times, times.meeting_time).find((e) => e.kind === kind)!
+      await restoreEvent(weekStart, kind, usual.starts_at)
+    })
   }
 
   function submit(e: FormEvent) {
@@ -48,26 +72,38 @@ export default function SpecialServices({ weekStart, events, published, busy, ru
   }
 
   return (
-    <Coupon as="div">
-      <CouponHead><Sparkles aria-hidden="true" size={14} strokeWidth={2.5} /> Special services</CouponHead>
-      {specials.length > 0 && (
-        <ul className="divide-y divide-dashed divide-rule">
-          {specials.map((e) => (
-            <li key={e.id} className="flex items-center gap-3 px-5 py-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{eventLabel(e)}</p>
-                <p className="carbon text-[0.75rem]">{ticketDate(new Date(e.starts_at))} · {lagosTime(e.starts_at)}</p>
-              </div>
-              <button className="btn btn-ghost btn-sm !text-void" disabled={busy} aria-label={`Remove ${eventLabel(e)}`}
-                onClick={() => window.confirm(`Remove ${eventLabel(e)}? Any attendance and "can't make it" notes for it go too.`)
-                  && run(() => deleteSpecialService(e.id))}>
-                <Trash2 aria-hidden="true" size={15} />
-              </button>
-            </li>
-          ))}
-        </ul>
+    <Coupon as="section" aria-label="This week's services">
+      <CouponHead><CalendarDays aria-hidden="true" size={14} strokeWidth={2.5} /> This week's services</CouponHead>
+      {sorted.length === 0 && <p className="px-5 py-3 text-sm text-ink-2">Nothing on this week.</p>}
+      <ul className="divide-y divide-dashed divide-rule">
+        {sorted.map((e) => (
+          <li key={e.id} className="flex items-center gap-3 px-5 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{eventLabel(e)}</p>
+              <p className="carbon text-[0.75rem]">{ticketDate(new Date(e.starts_at))} · {lagosTime(e.starts_at)}</p>
+            </div>
+            <button className="btn btn-ghost btn-sm !text-void" disabled={busy} aria-label={`Remove ${eventLabel(e)}`} onClick={() => remove(e)}>
+              <Trash2 aria-hidden="true" size={15} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {missing.length > 0 && (
+        <>
+          <Perforation />
+          <div className="flex flex-col gap-2 px-5 py-3">
+            <p className="caps text-[0.75rem] text-ink-2">Removed this week</p>
+            <div className="flex flex-wrap gap-2">
+              {missing.map((k) => (
+                <button key={k} className="btn btn-ghost btn-sm" disabled={busy} onClick={() => putBack(k)}>
+                  <RotateCcw aria-hidden="true" size={14} /> Add back {EVENT_LABELS[k]}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
       )}
-
+      <Perforation />
       {adding ? (
         <form onSubmit={submit} className="flex flex-col gap-3 px-5 py-3" aria-label="Add a special service">
           <label className="flex flex-col gap-1">

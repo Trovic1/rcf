@@ -6,6 +6,32 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-13 — Update inside the app; remove a service or meeting from a week
+
+**Why:** the owner asked (1) for updates to happen inside the app instead of through Chrome, and (2) to delete a
+unit meeting or service that isn't happening (there was no unit meeting today and it couldn't be removed).
+
+**Changes**
+- In-app update: `@capawesome-team/capacitor-file-opener@7.0.1` (MIT) + `REQUEST_INSTALL_PACKAGES` in the manifest.
+  `src/lib/inAppUpdate.ts` downloads the APK into the app cache (`Filesystem.downloadFile` with progress) and opens it
+  with Android's installer through the app's existing FileProvider (`cache-path`). The update bar on Android now says
+  **Update to 1.0.x**, shows "Downloading… 42%", then "Tap Update on the next screen"; if anything fails it shows the
+  old **Download** link (browser). Android still asks to confirm the install, and once to allow OC-HUB to install
+  updates; a sideloaded app can't update silently. Phones on 1.0.54 or older update to this version the old way.
+- Roster: `SpecialServices` became `WeekServices` ("This week's services"): every event of the week with a remove
+  button (warning when published: off everyone's roster, no reminders, its attendance/"can't make it" go too), "Add
+  back <service>" for removed regular ones at their usual time, and "Add a special service" as before.
+  `api.deleteEvent()` (any kind; checks a row was really deleted) replaces `deleteSpecialService()`; `restoreEvent()`.
+  No migration: executives could already delete events (RLS), and reminder/attendance rows cascade.
+- WhatsApp roster text leaves out removed services/meeting.
+
+**Checks**
+- `npm test`: 342 passed (7 new: in-app update + fallback, remove with warning / cancel, add back, organizers can't,
+  WhatsApp without removed ones). `npm run build`: OK. `npx cap sync android`: plugin added.
+- GitHub Actions / Vercel: see below once they finish.
+
+**App release:** needed — pending.
+
 ## 2026-11-13 — Password reset
 
 **Why:** a member forgot their password. Sign-in is phone + password with no SMS or real email, so the usual
