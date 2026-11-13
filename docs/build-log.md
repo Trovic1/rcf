@@ -31,9 +31,9 @@ unit meeting or service that isn't happening (there was no unit meeting today an
 - GitHub Actions Android run #57 (7f0a088, id 43522687060): green, APK 5.8 MB with the file-opener plugin and
   REQUEST_INSTALL_PACKAGES. Vercel: success (roster removal is live on the website).
 
-**App release:** needed — pending (the owner's go-ahead to publish to all phones): `gh run download 43522687060 -n
-oc-hub-apk -D dist-apk` (delete `dist-apk` first), `node scripts/publish-release.mjs dist-apk/app-release.apk 57
-"Updates now install inside the app; remove a service from a week"`.
+**App release:** published 1.0.57 (run #57) on 2026-11-13 from this cloud session at the owner's request (owner
+away from the PC), same three uploads as `publish-release.mjs`; checked `latest.json` (versionCode 57) and both APKs
+5,788,056 bytes. The PC copy `oc-hub-latest.apk` stays older until the next release from the PC.
 
 ## 2026-11-13 — Password reset
 
