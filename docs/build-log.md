@@ -28,7 +28,10 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 **Deploy:** `git pull`, `npx supabase functions deploy send-reminders --remote=jmyhfaawqxeucbgdflnx`, then publish the
 APK. Until the APK is out, admins can reset from the website (Admin tab), which updates by itself.
 
-**App release:** needed — pending.
+- GitHub Actions Android run #54 (8f2e816, id 43518973222): green. Vercel: success.
+
+**App release:** needed — pending: `gh run download 43518973222 -n oc-hub-apk -D dist-apk` (delete `dist-apk` first),
+`node scripts/publish-release.mjs dist-apk/app-release.apk 54 "Forgot password? Admins can now reset it"`.
 
 ## 2026-11-11 — Read receipts, birthdays, fault reports, service/monthly pushes, iPhone reminders
 
