@@ -30,8 +30,13 @@ APK. Until the APK is out, admins can reset from the website (Admin tab), which 
 
 - GitHub Actions Android run #54 (8f2e816, id 43518973222): green. Vercel: success.
 
-**App release:** needed — pending: `gh run download 43518973222 -n oc-hub-apk -D dist-apk` (delete `dist-apk` first),
-`node scripts/publish-release.mjs dist-apk/app-release.apk 54 "Forgot password? Admins can now reset it"`.
+**Deployed 2026-11-13 from this cloud session** (owner away from the PC): a Supabase access token was saved as a
+network secret for api.supabase.com on the owner's personal cloud environment (owner may revoke it at
+supabase.com/dashboard/account/tokens). `supabase functions deploy send-reminders --remote=jmyhfaawqxeucbgdflnx
+--use-api --yes` (live function answers the new `reset-password` mode). **App release:** published 1.0.54 (run #54) by
+the same three uploads as `publish-release.mjs` (versioned APK, `latest.json`, `oc-hub.apk`); checked versionCode 54
+and both APKs 5,786,421 bytes. Follow-up: the PC copy `oc-hub-latest.apk` is still 1.0.51 until the next release
+from the PC (or download the APK link).
 
 ## 2026-11-11 — Read receipts, birthdays, fault reports, service/monthly pushes, iPhone reminders
 
