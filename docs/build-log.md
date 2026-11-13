@@ -28,9 +28,12 @@ unit meeting or service that isn't happening (there was no unit meeting today an
 **Checks**
 - `npm test`: 342 passed (7 new: in-app update + fallback, remove with warning / cancel, add back, organizers can't,
   WhatsApp without removed ones). `npm run build`: OK. `npx cap sync android`: plugin added.
-- GitHub Actions / Vercel: see below once they finish.
+- GitHub Actions Android run #57 (7f0a088, id 43522687060): green, APK 5.8 MB with the file-opener plugin and
+  REQUEST_INSTALL_PACKAGES. Vercel: success (roster removal is live on the website).
 
-**App release:** needed — pending.
+**App release:** needed — pending (the owner's go-ahead to publish to all phones): `gh run download 43522687060 -n
+oc-hub-apk -D dist-apk` (delete `dist-apk` first), `node scripts/publish-release.mjs dist-apk/app-release.apk 57
+"Updates now install inside the app; remove a service from a week"`.
 
 ## 2026-11-13 — Password reset
 
