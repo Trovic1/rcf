@@ -4,12 +4,14 @@
 // { mode: 'test' } to test their phone, { mode: 'unavailable', event_id } after marking they can't make a
 // service (tells every 500L, once), { mode: 'fault', id } after reporting a fault (tells executives/admins,
 // once), and executives/admins with { mode: 'announce', id } to send one now or { mode: 'nudge', id } to
-// remind those who haven't read it. { mode: 'vapid-key' } returns the public key the website subscribes with.
+// remind those who haven't read it, or { mode: 'reset-password', member_id } for a forgotten password.
+// { mode: 'vapid-key' } returns the public key the website subscribes with.
 //
 // Phones get pushes through Firebase (Android app) or Web Push (the website, e.g. on iPhone).
 // Delivery rule: a job is claimed before sending so two runs can't both send it; if nothing at all got
 // through (e.g. Google refused our key), the claim is released so the next run tries again.
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { resetRefusal, tempPassword, type Role, type Status } from '../_shared/accounts.ts'
 import {
   birthdayMessage, birthdaysToday, birthdayTime, canNudge, faultMessage, lagosMonthRange, lagosParts, monthTotals,
   monthlyReportMessage, nudgeMessage, reportMonthDue, serviceDue, serviceMessage, serviceStage, unreadRecipients,
@@ -48,7 +50,7 @@ Deno.serve(async (req) => {
   const webPush = vapidPublic && vapidPrivate
     ? createWebPushSender({ publicKey: vapidPublic, privateKey: vapidPrivate, subject: Deno.env.get('VAPID_SUBJECT') || 'https://oc-hub-futa.vercel.app' })
     : null
-  const body = await req.json().catch(() => ({})) as { mode?: string; id?: string; event_id?: string }
+  const body = await req.json().catch(() => ({})) as { mode?: string; id?: string; event_id?: string; member_id?: string }
 
   if (body.mode === 'vapid-key') return json({ publicKey: vapidPublic || null })
 
@@ -188,6 +190,30 @@ Deno.serve(async (req) => {
     const release = !reached.length && (failed > 0 || !unread.length)
     if (release) await db.from('announcements').update({ nudged_at: a.nudged_at }).eq('id', id)
     return json({ unread: unread.length, sent: reached.length, nudgedAt: release ? a.nudged_at : now.toISOString() })
+  }
+
+  // An admin (or an executive, for organizers) resets a member's forgotten password. The member gets a temporary
+  // one from them (e.g. on WhatsApp) and the app makes them choose their own at the next sign-in.
+  if (body.mode === 'reset-password') {
+    const user = await signedInUser()
+    if (!user) return json({ error: 'Sign in first.' }, 401)
+    const [{ data: caller }, { data: target }] = await Promise.all([
+      db.from('members').select('id, role, status').eq('id', user.id).maybeSingle(),
+      db.from('members').select('id, role, status, full_name').eq('id', body.member_id ?? '').maybeSingle(),
+    ])
+    const refusal = resetRefusal(
+      caller as { id: string; role: Role; status: Status } | null,
+      target as { id: string; role: Role; status: Status } | null,
+    )
+    if (refusal) return json({ error: refusal }, 403)
+    const password = tempPassword()
+    const { error: resetError } = await db.auth.admin.updateUserById(target!.id, {
+      password,
+      user_metadata: { must_change_password: true },
+    })
+    if (resetError) return json({ error: `Could not reset the password: ${resetError.message}` }, 500)
+    console.log('password reset', { by: user.id, for: target!.id })
+    return json({ password })
   }
 
   // A member reported a fault: executives and admins hear about it, once.

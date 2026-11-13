@@ -20,6 +20,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 12 | Dark mode | Appearance switch (System / Light / Dark) on Home's Member pass, remembered per phone; follows the phone's setting by default; same navy + yellow brand on dark stock | — | Done — released as 1.0.48 |
 | 13 | OBS QR connect | "Scan OBS QR code" on the OBS Connect card (Android app): scans OBS's Show Connect Info QR (`obsws://IP:PORT/PASSWORD`) with Google's code scanner (no camera permission), fills the details and connects | — | Done — released as 1.0.48 |
 | 14 | Team features | Read receipts + nudge (executives), birthdays (sign-up / Home, push on the day), report a fault (photo, push to executives/admins, mark fixed), generator service-due push, monthly power report push, reminders on the website/iPhone (Web Push) | — | Done — released as 1.0.51 |
+| 15 | Password reset | "Forgot password?" help on sign-in; Admin → Password gives a temporary password (WhatsApp share), member must choose a new one at next sign-in; Change password on the Member pass | — | Built; needs function deploy + APK release |
 
 ## Decided after the pilot (8 Oct)
 

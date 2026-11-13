@@ -11,6 +11,7 @@ import UnitRibbon from '../../ui/UnitRibbon'
 import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
 import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
 import { BirthdaysCard, MyBirthday } from './Birthdays'
+import MyPassword from './MyPassword'
 import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
 import { useOnline } from '../../lib/useOnline'
 import { dutyCalendarItem, postLabel } from '../roster/dutyCalendar'
@@ -52,6 +53,8 @@ export default function HomePage() {
         </div>
         <Perforation />
         <MyBirthday />
+        <Perforation />
+        <MyPassword />
         <Perforation />
         <div className="flex flex-col gap-2 px-5 pb-4 pt-3">
           <span className="caps text-[0.75rem] text-ink-2">Appearance</span>

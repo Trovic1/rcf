@@ -6,6 +6,30 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-13 — Password reset
+
+**Why:** a member forgot their password. Sign-in is phone + password with no SMS or real email, so the usual
+"email me a reset link" can't work; an admin has to reset it.
+
+**Changes**
+- `supabase/functions/_shared/accounts.ts`: `resetRefusal()` (admins reset anyone but themselves; executives only
+  organizers, so they can't take over an admin; not deactivated members), `tempPassword()` (10 unbiased random chars
+  without look-alikes, e.g. `k7mq2-9xtbe`).
+- `send-reminders` mode `reset-password` {member_id}: checks the caller, then `auth.admin.updateUserById` with the
+  temporary password and `user_metadata.must_change_password = true`. No database migration needed.
+- App: sign-in "Forgot password?" explains to ask an admin; Admin → member card → **Password** (confirm) shows the
+  temporary password + "Send on WhatsApp"; `App.tsx` shows **Choose a new password** (`SetNewPasswordPage`) until the
+  member sets their own (`supabase.auth.updateUser`, clears the flag); Member pass → Password → **Change**.
+
+**Checks**
+- `npm test`: 335 passed (9 new: reset rules, temporary passwords incl. unbiased sampling, forced new-password screen,
+  Member pass change, Admin reset for admin vs executive, sign-in help). `npm run build`: OK. `deno check`: clean.
+
+**Deploy:** `git pull`, `npx supabase functions deploy send-reminders --remote=jmyhfaawqxeucbgdflnx`, then publish the
+APK. Until the APK is out, admins can reset from the website (Admin tab), which updates by itself.
+
+**App release:** needed — pending.
+
 ## 2026-11-11 — Read receipts, birthdays, fault reports, service/monthly pushes, iPhone reminders
 
 **Why:** the owner picked all six remaining features from the list, to ship together ("no mistakes").

@@ -26,6 +26,9 @@ original spec: `docs/superpowers/specs/2026-10-06-media-hub-design.md`; pilot gu
 
 Features (`src/features/*`, routes in `src/features/shell/ShellRoutes.tsx`):
 - **auth**: phone + password sign-up/in (synthetic email `234XXXXXXXXXX@phone.rcfmedia.app`), admin approval gate (`src/lib/auth/gate.ts`).
+  No SMS/email, so forgotten passwords are reset by an admin (Admin → Password; executives only for organizers) via
+  `send-reminders` mode `reset-password` → temporary password + `user_metadata.must_change_password` → the app forces
+  "Choose a new password". Anyone can change theirs on the Member pass.
 - **home**: next duty (+ add to calendar), announcements feed with unread, birthdays (today + 7 days), own birthday, Appearance (dark mode).
 - **roster**: weekly roster (Sun/Mon/Wed + Friday meeting), shuffle, random Northgate team, publish/share,
   attendance register, "can't make it", reminder rules.

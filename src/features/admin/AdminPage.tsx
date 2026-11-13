@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, KeyRound, MessageCircle, X } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { formatPhone } from '../../lib/phone'
 import { FIXED_UNIT_LEVEL, ROLES, ROLE_LABELS, UNITS, UNIT_LABELS, type Member, type MemberRole, type Unit } from '../../lib/types'
@@ -7,6 +7,8 @@ import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
 import UnitRibbon from '../../ui/UnitRibbon'
 import { listMembers, updateMember, type MemberPatch } from './api'
+import { resetMemberPassword } from '../auth/passwordApi'
+import { shareText } from '../../lib/share'
 import GeneratorSettings from './GeneratorSettings'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
@@ -41,6 +43,22 @@ export default function AdminPage() {
       if (target.status === 'pending' && updated.status === 'approved') {
         setJustApproved((s) => new Set(s).add(updated.id))
       }
+      setError(null)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  // the temporary password just made, shown once on that member's card
+  const [reset, setReset] = useState<{ id: string; password: string } | null>(null)
+
+  async function resetPassword(x: Member) {
+    if (!window.confirm(`Reset ${x.full_name}'s password? Their old password stops working, and you'll get a temporary one to send them.`)) return
+    setBusyId(x.id)
+    try {
+      setReset({ id: x.id, password: await resetMemberPassword(x.id) })
       setError(null)
     } catch (e) {
       setError((e as Error).message)
@@ -151,6 +169,12 @@ export default function AdminPage() {
                         {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                       </select>
                     )}
+                    {x.status === 'approved' && (me?.role === 'admin' || x.role === 'organizer') && (
+                      <button aria-label={`Reset password for ${x.full_name}`} className="btn btn-ghost btn-sm" disabled={busy}
+                        onClick={() => void resetPassword(x)}>
+                        <KeyRound aria-hidden="true" size={14} /> Password
+                      </button>
+                    )}
                     {x.status === 'approved' ? (
                       <button aria-label={`Deactivate ${x.full_name}`} className="btn btn-ghost btn-sm ml-auto !text-void" disabled={busy}
                         onClick={() => void change(x, { status: 'deactivated' }, `Deactivate ${x.full_name}? They will lose access.`)}>Deactivate</button>
@@ -158,6 +182,17 @@ export default function AdminPage() {
                       <button aria-label={`Reactivate ${x.full_name}`} className="btn btn-navy btn-sm ml-auto" disabled={busy}
                         onClick={() => void change(x, { status: 'approved' })}>Reactivate</button>
                     )}
+                  </div>
+                )}
+                {reset?.id === x.id && (
+                  <div role="status" className="flex flex-col gap-2 rounded-md bg-carbon-wash px-3 py-2.5">
+                    <p className="text-sm">Temporary password for {x.full_name.split(' ')[0]}:</p>
+                    <p className="carbon select-all text-[1.25rem]">{reset.password}</p>
+                    <p className="text-sm text-ink-2">Send it to them. When they sign in with it, the app asks them to choose their own.</p>
+                    <button className="btn btn-navy btn-sm self-start"
+                      onClick={() => void shareText(`Hi ${x.full_name.split(' ')[0]}, your OC-HUB password has been reset.\nSign in with your phone number and this temporary password: ${reset.password}\nThe app will then ask you to choose a new password.`)}>
+                      <MessageCircle aria-hidden="true" size={14} /> Send on WhatsApp
+                    </button>
                   </div>
                 )}
               </div>
