@@ -1,0 +1,44 @@
+name: Phone Cleaner APK
+
+# The owner's personal storage cleaner (storage-cleaner/), separate from OC-HUB.
+on:
+  push:
+    branches: [main]
+    paths: ['storage-cleaner/**', '.github/workflows/storage-cleaner.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Add signing key
+        run: printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+
+      - name: Build release APK
+        working-directory: storage-cleaner
+        run: ./gradlew assembleRelease
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+      - name: Check signature
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          cp storage-cleaner/app/build/outputs/apk/release/app-release.apk phone-cleaner.apk
+          "$APKSIGNER" verify --print-certs phone-cleaner.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone-cleaner-apk
+          path: phone-cleaner.apk

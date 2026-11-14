@@ -6,6 +6,35 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-14 — Phone Cleaner (new, separate app in `storage-cleaner/`)
+
+**Why:** the owner's phone is full (movies and other files from Telegram etc.) and asked for an app that shows the
+largest files, hidden files and everything else on opening, and really deletes what is picked. It is a personal
+tool, not part of OC-HUB; the owner chose to keep it as a folder in this repo.
+
+**Changes**
+- `storage-cleaner/`: a small native Android app (plain Java, one activity, `com.trovic.phonecleaner`, minSdk 26,
+  target 34; only dependency `androidx.core` for FileProvider). Scans shared storage (and an SD card) when opened.
+  Tabs with totals: Biggest files, Videos, Telegram, WhatsApp, Downloads, Hidden, Photos, Audio, Installers & zips,
+  Duplicates (same size + same sampled content; the oldest copy is kept off the list), Folders (browser sorted by
+  size; a whole folder can be ticked), Apps (app / data / cache per app via usage access; a tap opens Android's
+  storage page for that app). Ticked items are deleted for good after one confirmation; "View" opens a file first.
+- Needs "All files access" (asked on first open) and, for the Apps tab, "Usage access".
+- Limit set by Android 11+: no app can read or delete other apps' private folders (`Android/data`, where Telegram
+  keeps its cache). Those show up as sizes in Apps, and are cleared from Android's page or inside Telegram.
+- `.github/workflows/storage-cleaner.yml`: builds a signed APK (artifact `phone-cleaner-apk`) only when
+  `storage-cleaner/` changes. OC-HUB's code, workflow and release flow are untouched.
+
+**Checks**
+- `./gradlew assembleDebug` in the cloud session: builds (APK 2.0 MB). Not run on a phone or emulator yet (no
+  emulator in the session): the first real test is on the owner's phone.
+- No OC-HUB app code changed, so `npm test` / `npm run build` were not needed.
+
+**App release:** none for OC-HUB. The debug-signed Phone Cleaner APK from this session was sent to the owner.
+
+**Follow-ups:** a CI-built APK is signed with the release key, so installing it over the debug-signed one needs an
+uninstall first (the app stores nothing, so nothing is lost).
+
 ## 2026-11-13 — Update inside the app; remove a service or meeting from a week
 
 **Why:** the owner asked (1) for updates to happen inside the app instead of through Chrome, and (2) to delete a

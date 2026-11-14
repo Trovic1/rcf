@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.trovic.phonecleaner'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.trovic.phonecleaner'
+        minSdk 26
+        // 34, not 35: Android 15 would draw the app under the status bar (forced edge-to-edge)
+        targetSdk 34
+        // CI passes its run number, so every build has a higher version than the last
+        def build = Integer.parseInt(System.getenv('BUILD_NUMBER') ?: '1')
+        versionCode build
+        versionName "1.0.${build}"
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        // a sideloaded personal tool: all-files access and the app list are the point, not a Play policy problem
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    // only for FileProvider (opening a file in another app before deleting it)
+    implementation 'androidx.core:core:1.13.1'
+}

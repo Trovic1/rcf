@@ -64,3 +64,10 @@ Build and release:
   `gh run download` (it refuses to overwrite, and a stale APK would be published).
 - `.github/workflows/supabase-keepalive.yml` calls `rpc/is_approved` on both Supabase projects 3 times a day so free projects don't pause
   (only successful queries count as activity; refused 401 queries did not).
+
+## Phone Cleaner (separate app)
+
+`storage-cleaner/` is the owner's personal Android storage cleaner (native Java, `com.trovic.phonecleaner`), not part
+of OC-HUB: biggest files, hidden files, duplicates, folder sizes, per-app storage, real deletion.
+`.github/workflows/storage-cleaner.yml` builds its APK (artifact `phone-cleaner-apk`) when that folder changes.
+Build locally with `./gradlew assembleDebug` inside the folder (needs an Android SDK).
