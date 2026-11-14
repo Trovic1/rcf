@@ -29,6 +29,8 @@ tool, not part of OC-HUB; the owner chose to keep it as a folder in this repo.
 - `./gradlew assembleDebug` in the cloud session: builds (APK 2.0 MB). Not run on a phone or emulator yet (no
   emulator in the session): the first real test is on the owner's phone.
 - No OC-HUB app code changed, so `npm test` / `npm run build` were not needed.
+- GitHub Actions "Phone Cleaner APK" run #1 (f12f8ca, id 43537027694): green, signed APK in artifact
+  `phone-cleaner-apk`.
 
 **App release:** none for OC-HUB. The debug-signed Phone Cleaner APK from this session was sent to the owner.
 
