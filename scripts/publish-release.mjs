@@ -17,7 +17,9 @@ const base = `https://${PROD_REF}.supabase.co/storage/v1/object/public/releases`
 const versioned = `oc-hub-2.0.${versionCode}.apk`
 const apkUrl = `${base}/oc-hub.apk`
 // the banner links to this version's own file, which is never deleted or replaced
-const latest = { versionCode, versionName: `2.0.${versionCode}`, url: `${base}/${versioned}?download=oc-hub.apk`, ...(notes ? { notes } : {}) }
+const versionName = `2.0.${versionCode}`
+// the downloaded file is named with its version (e.g. OC-HUB-2.0.65.apk), so it's easy to find in Files
+const latest = { versionCode, versionName, url: `${base}/${versioned}?download=OC-HUB-${versionName}.apk`, ...(notes ? { notes } : {}) }
 // beside the APK; paths stay relative because the storage CLI reads "C:\..." as a URL scheme
 const latestFile = join(dirname(apk), 'latest.json')
 writeFileSync(latestFile, JSON.stringify(latest, null, 2))

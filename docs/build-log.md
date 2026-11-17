@@ -6,6 +6,21 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-17 — Downloaded APKs are named with their version
+
+**Why:** the owner wants the installed file easy to find in Files; downloads were always saved as `oc-hub.apk`.
+
+**Changes**
+- `scripts/publish-release.mjs`: `latest.json` url ends `?download=OC-HUB-<version>.apk` (e.g. `OC-HUB-2.0.65.apk`).
+- `src/ui/GetAppLink.tsx` (website "Get the Android app"): links to the newest version's own file from `latest.json`
+  (so it downloads as `OC-HUB-2.0.65.apk`); falls back to the fixed `oc-hub.apk` link until that's loaded.
+- Live `latest.json` for 2.0.65 re-uploaded with the versioned name (same APK); server answers
+  `Content-Disposition: attachment; filename=OC-HUB-2.0.65.apk`.
+
+**Checks:** `npm test` 364 passed (1 new: the link switches to the versioned file). `npm run build`: OK.
+
+**App release:** none needed (website-only change; the in-app updater reads `latest.json`).
+
 ## 2026-11-17 — Version 2
 
 **Why:** feedback from the team (owner's notes): Saturday setup, two reminders a day, Northgate of 3, approval for

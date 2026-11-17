@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import SignInPage from './SignInPage'
@@ -6,6 +6,11 @@ import { signIn } from './api'
 import { APK_URL } from '../../lib/appUpdate'
 
 vi.mock('./api', () => ({ signIn: vi.fn() }))
+const latest = vi.hoisted(() => ({ release: null as null | { versionCode: number; versionName: string; url: string } }))
+vi.mock('../../lib/appUpdate', async (orig) => ({
+  ...(await orig<typeof import('../../lib/appUpdate')>()),
+  fetchLatestRelease: vi.fn(async () => latest.release),
+}))
 
 function renderPage() {
   render(<MemoryRouter><SignInPage /></MemoryRouter>)
@@ -30,6 +35,14 @@ test('shows the error message when sign-in fails', async () => {
 })
 
 test('on the website, Android users can download the app', () => {
+  latest.release = null
   renderPage()
   expect(screen.getByRole('link', { name: 'Get the Android app' })).toHaveAttribute('href', APK_URL)
+})
+
+test('the download link names the file with its version once the newest version is known', async () => {
+  const url = 'https://x.supabase.co/storage/v1/object/public/releases/oc-hub-2.0.65.apk?download=OC-HUB-2.0.65.apk'
+  latest.release = { versionCode: 65, versionName: '2.0.65', url }
+  renderPage()
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Get the Android app' })).toHaveAttribute('href', url))
 })
