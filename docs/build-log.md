@@ -6,6 +6,29 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-17 — Unit meeting on another day
+
+**Why:** this week's unit meeting was on Tuesday, not Friday. The owner added it as a special service, so everyone got
+"you're on <unit>" duty reminders for what was a meeting.
+
+**Changes**
+- Roster → This week's services → **Add a special service or meeting**: choose **Special service** or **Unit
+  meeting**. A unit meeting has no name field and defaults to the meeting time; if the week already has a unit meeting
+  it is moved to the chosen day/time (with a confirm), otherwise one is added (`kind = unit_meeting`). So reminders,
+  "starts now", Home ("Everyone") and the roster word it as a meeting for all members. No migration (still one
+  meeting a week).
+- The meeting-time card now shows the meeting's own day ("Unit meeting · TUE 17 NOV") and keeps that day when the
+  time is edited (before, it always wrote Friday, which would have moved a Tuesday meeting back to Friday).
+- Reminders (`_shared/reminders.ts`): unit meetings, like special services, get their reminder at the rule time or 3 h
+  before the start, whichever is earlier (a Friday 17:00 meeting is unchanged at 12:00).
+
+**Checks**
+- `npm test`: 346 passed (4 new: meeting moves this week's meeting / is added when none; Friday meeting reminder
+  unchanged; Tuesday morning meeting reminded 3 h before, worded as a meeting). `npm run build`: OK. `deno check`: clean.
+- GitHub Actions / Vercel: see below.
+
+**Deploy / release:** function deploy (reminder timing) + APK release — pending.
+
 ## 2026-11-14 — Phone Cleaner (new, separate app in `storage-cleaner/`)
 
 **Why:** the owner's phone is full (movies and other files from Telegram etc.) and asked for an app that shows the

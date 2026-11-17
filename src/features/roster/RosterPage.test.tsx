@@ -178,8 +178,8 @@ test('a slow answer for an earlier week cannot replace the week on screen', asyn
 
 test('an admin adds a named special service on any day of the week', async () => {
   setup('admin', published)
-  await userEvent.click(await screen.findByRole('button', { name: 'Add a special service' }))
-  const form = screen.getByRole('form', { name: 'Add a special service' })
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a special service or meeting' }))
+  const form = screen.getByRole('form', { name: 'Add to this week' })
   const tuesday = addDays(ws, 2)
   await userEvent.selectOptions(within(form).getByRole('combobox'), tuesday)
   await userEvent.type(within(form).getByPlaceholderText('Special Service'), 'Thanksgiving Service')
@@ -240,4 +240,30 @@ test('organizers cannot remove services', async () => {
   setup('organizer', published)
   await screen.findByRole('region', { name: 'My post' })
   expect(screen.queryByRole('region', { name: "This week's services" })).not.toBeInTheDocument()
+})
+
+test('a unit meeting on another day moves this week\'s meeting (no second meeting, no duties)', async () => {
+  setup('admin', published)
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a special service or meeting' }))
+  const form = screen.getByRole('form', { name: 'Add to this week' })
+  await userEvent.click(within(form).getByRole('radio', { name: 'Unit meeting' }))
+  expect(within(form).queryByPlaceholderText('Special Service')).not.toBeInTheDocument()
+  const tuesday = addDays(ws, 2)
+  await userEvent.selectOptions(within(form).getByRole('combobox'), tuesday)
+  await userEvent.click(within(form).getByRole('button', { name: 'Save meeting' }))
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/^Move this week's unit meeting from /))
+  // the meeting's usual time (17:00 Lagos = 16:00 UTC), now on Tuesday
+  expect(api.setEventTime).toHaveBeenCalledWith(events.find((e) => e.kind === 'unit_meeting')!.id, `${tuesday}T16:00:00.000Z`)
+  expect(api.addSpecialService).not.toHaveBeenCalled()
+})
+
+test('a unit meeting is added as a meeting when the week has none', async () => {
+  setup('admin', { ...published, events: events.filter((e) => e.kind !== 'unit_meeting') })
+  await userEvent.click(await screen.findByRole('button', { name: 'Add a special service or meeting' }))
+  const form = screen.getByRole('form', { name: 'Add to this week' })
+  await userEvent.click(within(form).getByRole('radio', { name: 'Unit meeting' }))
+  const tuesday = addDays(ws, 2)
+  await userEvent.selectOptions(within(form).getByRole('combobox'), tuesday)
+  await userEvent.click(within(form).getByRole('button', { name: 'Save meeting' }))
+  expect(api.restoreEvent).toHaveBeenCalledWith(ws, 'unit_meeting', `${tuesday}T16:00:00.000Z`)
 })

@@ -144,3 +144,19 @@ describe('special services', () => {
       .toBe("You're on Power for Thanksgiving Service today at 18:00.")
   })
 })
+
+describe('unit meeting moved to another day', () => {
+  const meetingRules: ReminderRule[] = [{ event_kind: 'unit_meeting', days_before: 0, send_time: '12:00:00', enabled: true }]
+  it('a Friday 17:00 meeting still reminds at 12:00', () => {
+    const fri: ReminderEvent = { id: 'f', kind: 'unit_meeting', starts_at: '2026-11-20T16:00:00Z' }
+    expect(dueReminders([fri], meetingRules, new Set(), new Date('2026-11-20T10:59:00Z'))).toEqual([])
+    expect(dueReminders([fri], meetingRules, new Set(), new Date('2026-11-20T11:00:00Z')).map((e) => e.id)).toEqual(['f'])
+  })
+  it('a Tuesday 10:00 meeting is reminded at 07:00, and worded as a meeting for everyone', () => {
+    const tue: ReminderEvent = { id: 't', kind: 'unit_meeting', starts_at: '2026-11-17T09:00:00Z' }
+    expect(dueReminders([tue], meetingRules, new Set(), new Date('2026-11-17T06:00:00Z')).map((e) => e.id)).toEqual(['t'])
+    expect(reminderMessage(tue, { unit: 'sound', northgate: false }, new Date('2026-11-17T06:00:00Z'))).toEqual({
+      title: 'Unit meeting today · 10:00', body: 'Unit meeting today at 10:00. All members are expected.',
+    })
+  })
+})

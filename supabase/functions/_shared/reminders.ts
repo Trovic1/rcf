@@ -47,13 +47,14 @@ const SPECIAL_LEAD = 3 * 3_600_000
 
 /**
  * The instant a rule sends for an event: N days before, at the rule's Lagos time.
- * Special services can start at any hour, so theirs goes no later than 3 hours before the start.
+ * Special services and unit meetings can be at any hour, so theirs goes no later than 3 hours before the start.
  */
 export function sendMoment(event: ReminderEvent, rule: ReminderRule): number {
   const day = Date.parse(`${lagosDate(event.starts_at)}T00:00:00Z`) - rule.days_before * DAY
   const [h, m] = rule.send_time.split(':').map(Number)
   const at = day + (h * 60 + m) * 60_000 - LAGOS_OFFSET
-  return event.kind === 'special_service' ? Math.min(at, Date.parse(event.starts_at) - SPECIAL_LEAD) : at
+  // special services and unit meetings can be on any day and hour (a meeting moved to a Tuesday morning)
+  return event.kind === 'special_service' || event.kind === 'unit_meeting' ? Math.min(at, Date.parse(event.starts_at) - SPECIAL_LEAD) : at
 }
 
 /** Events whose reminder is due now: rule on, send time reached, event not started, not yet sent. */

@@ -4,13 +4,13 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import { FIXED_UNIT_LEVEL, UNITS, UNIT_LABELS, type Level, type Unit } from '../../lib/types'
 import Coupon, { CouponHead, Perforation } from '../../ui/Coupon'
 import Stamp from '../../ui/Stamp'
-import { lagosTime } from '../../ui/format'
+import { lagosDayKey, lagosTime, ticketDate } from '../../ui/format'
 import {
   addAssignment, createDraftWeek, deleteWeek, fetchNorthgateCounts, fetchPreviousAssignments, fetchServiceTimes, publishWeek, replaceAssignments,
   setEventTime, updateAssignment, type RosterMember, type WeekData,
 } from './api'
 import { northgateWarnings, pickNorthgate, shuffleWeek, type DraftAssignment } from './shuffle'
-import { addDays, lagosInstant, weekEvents } from './weeks'
+import { lagosInstant, weekEvents } from './weeks'
 import WeekServices from './WeekServices'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
@@ -161,13 +161,14 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
 
       {meeting && (
         <Coupon as="div">
-          <CouponHead>Friday unit meeting</CouponHead>
+          <CouponHead>Unit meeting · {ticketDate(new Date(meeting.starts_at))}</CouponHead>
           <label className="flex items-center justify-between gap-3 px-5 py-3">
             <span className="text-[0.95rem]">Meeting time</span>
             <input type="time" aria-label="Meeting time" className="field-input tnum !w-36" defaultValue={lagosTime(meeting.starts_at)} disabled={busy}
               onBlur={(e) => {
                 const value = e.target.value
-                if (value && value !== lagosTime(meeting.starts_at)) void run(() => setEventTime(meeting.id, lagosInstant(addDays(weekStart, 5), value)))
+                // keep the meeting's own day (it may have been moved off Friday)
+                if (value && value !== lagosTime(meeting.starts_at)) void run(() => setEventTime(meeting.id, lagosInstant(lagosDayKey(meeting.starts_at), value)))
               }} />
           </label>
         </Coupon>
