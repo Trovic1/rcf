@@ -7,7 +7,7 @@ import { EVENT_LABELS, eventLabel, type EventKind, type RosterEvent } from './ty
 import { addDays, lagosInstant, weekEvents } from './weeks'
 
 const NAME_MAX = 60
-const REGULAR: EventKind[] = ['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting']
+const REGULAR: EventKind[] = ['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting', 'setup']
 
 /**
  * Executive/admin tool: everything on this week (Sunday, Monday, Wednesday, the unit meeting, special services),

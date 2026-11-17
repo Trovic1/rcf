@@ -1,5 +1,5 @@
 import { normalizeNigerianPhone } from '../../lib/phone'
-import { birthdayProblem } from '../../lib/birthday'
+import { biodataProblems, type Gate } from '../../lib/biodata'
 import { FIXED_UNIT_LEVEL, LEVELS, UNITS, type Level, type Unit } from '../../lib/types'
 
 export interface SignUpValues {
@@ -9,9 +9,11 @@ export interface SignUpValues {
   level: string
   password: string
   confirm: string
-  /** Optional birthday: both empty, or a real day and month. */
-  birthMonth?: string
-  birthDay?: string
+  /** Bio-data (required); the birthday comes from the date of birth. */
+  department?: string
+  dob?: string
+  lodge?: string
+  gate?: string
 }
 
 export interface SignUpInput {
@@ -20,8 +22,10 @@ export interface SignUpInput {
   unit: Unit | null
   level: Level
   password: string
-  birthMonth: number | null
-  birthDay: number | null
+  department: string
+  dob: string
+  lodge: string
+  gate: Gate
 }
 
 export function validateSignUp(v: SignUpValues) {
@@ -37,15 +41,14 @@ export function validateSignUp(v: SignUpValues) {
   if (!LEVELS.includes(level as Level)) errors.level = 'Choose your level.'
   if (v.password.length < 8) errors.password = 'Password must be at least 8 characters.'
   if (v.confirm !== v.password) errors.confirm = 'Passwords do not match.'
-  const birthday = birthdayProblem(v.birthMonth, v.birthDay)
-  if (birthday) errors.birthMonth = birthday
-  const hasBirthday = !!v.birthMonth && !!v.birthDay
+  const bio = { department: v.department ?? '', dob: v.dob ?? '', lodge: v.lodge ?? '', gate: v.gate ?? '' }
+  Object.assign(errors, biodataProblems(bio))
 
   const values: SignUpInput | null =
     Object.keys(errors).length === 0
       ? {
           fullName, phone: phone!, unit: needsUnit ? (v.unit as Unit) : null, level: level as Level, password: v.password,
-          birthMonth: hasBirthday ? Number(v.birthMonth) : null, birthDay: hasBirthday ? Number(v.birthDay) : null,
+          department: bio.department.trim(), dob: bio.dob, lodge: bio.lodge.trim(), gate: bio.gate as Gate,
         }
       : null
   return { values, errors }

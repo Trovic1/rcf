@@ -13,7 +13,8 @@ vi.mock('./features/admin/api', () => ({ listMembers: vi.fn().mockResolvedValue(
 
 const member = (overrides: Partial<Member> = {}): Member => ({
   id: 'u1', full_name: 'Ada Obi', phone: '+2348031234567', unit: null, level: 200,
-  role: 'organizer', status: 'approved', created_at: '2026-10-06T00:00:00Z', ...overrides,
+  role: 'organizer', status: 'approved', created_at: '2026-10-06T00:00:00Z',
+  department: 'Physics', dob: '2004-05-01', lodge: 'Grace Lodge', gate: 'south', ...overrides,
 })
 
 function renderWith(state: { session?: object | null; member?: Member | null; loading?: boolean; error?: boolean }, path = '/') {
@@ -72,4 +73,10 @@ test('losing the connection shows an offline banner, and it clears when back', a
   expect(screen.getByRole('status', { name: 'Offline' })).toHaveTextContent(/You're offline/)
   setOnline(true)
   expect(screen.queryByRole('status', { name: 'Offline' })).not.toBeInTheDocument()
+})
+
+test('an approved member without bio-data fills it in before using the app', () => {
+  renderWith({ member: member({ department: null, dob: null, lodge: null, gate: null }) })
+  expect(screen.getByRole('heading', { name: 'Complete your bio-data' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument()
 })

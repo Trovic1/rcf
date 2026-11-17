@@ -1,4 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { render as rtlRender, screen, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { addToCalendar } from '../../lib/calendar'
 import { useAuth } from '../../lib/auth/AuthProvider'
@@ -11,6 +13,8 @@ vi.mock('../roster/api', () => ({ fetchNextDuty: vi.fn() }))
 vi.mock('../announcements/AnnouncementsFeed', () => ({ default: () => null }))
 vi.mock('../../lib/calendar', () => ({ addToCalendar: vi.fn().mockResolvedValue(undefined) }))
 vi.mock('./birthdaysApi', () => ({ fetchBirthdays: vi.fn().mockResolvedValue([]), saveMyBirthday: vi.fn() }))
+
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>)
 
 const me: Member = {
   id: 'me', full_name: 'Ada Obi', phone: '+2348031234567', unit: null, level: 200,

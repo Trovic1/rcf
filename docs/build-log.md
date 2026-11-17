@@ -6,6 +6,46 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 
 ---
 
+## 2026-11-17 — Version 2
+
+**Why:** feedback from the team (owner's notes): Saturday setup, two reminders a day, Northgate of 3, approval for
+"can't make it", members' bio-data, adding announcements from Home. The owner asked to call this version 2.
+
+**Decisions (asked):** Northgate's two others may share a level (any 200–400L); approvers are chosen with an Admin
+switch (owner turns it on for Arinze Gideon and Owolabi Gideon, not himself); bio-data is required (existing members
+fill it in once); everyone can see bio-data.
+
+**Changes**
+- Migrations `20261117000001_setup_kind.sql` (enum `setup`) and `20261117000002_v2.sql`: `settings.setup_time` 15:00;
+  `reminder_rules.hours_before` + `setup` rule (10:00, 3 h before) + new defaults where untouched (Mon/Wed/special 10:00
+  + 5 h before, meeting 10:00 + 5 h, Sunday unchanged at Sat 20:00); `reminder2_log`; `members.approves_absences` +
+  `is_absence_approver()`; `unavailability.status/decided_by/decided_at/decision_note` (old rows accepted; inserts must
+  be pending; approvers can read); bio-data `members.department/dob/lodge/gate` (checks), DOB sets the birthday
+  (trigger), `set_my_biodata()`, sign-up trigger stores bio-data.
+- Reminders (`_shared/reminders.ts`): setup worded for everyone; `secondMoment`/`dueSecondReminders`/
+  `secondReminderMessage` (not before 06:00 Lagos, not within an hour of the first); approver and decision messages.
+- `send-reminders`: second-reminder part (`reminder2_log`); "can't make it" asks the approvers (not every 500L);
+  mode `absence-decision` (approvers only, not their own, only pending; tells the member).
+- App: Saturday setup in new weeks ("Add back Setup" for this week), time cards for meeting and setup (keep their
+  day), Reminders page "And again N hours before"; Northgate 3; request status on roster rows (waiting / Excused ✓ /
+  denied + note); approvers' "Can't make it: requests" card on Home (Accept / Deny with note); Admin switch
+  "Approves can't make it" (admins); register pre-fills Excused only for accepted requests; bio-data at sign-up
+  (replaces the birthday picker), `BiodataPage` once for existing members, Member pass bio-data + Edit, Team directory
+  `/team`; "+ New" announcement on Home for executives; versionName `2.0.<run>` (build.gradle, publish script).
+
+**Checks**
+- `npm test`: 363 passed (new/updated: Northgate 3, five-event week, setup + second reminders incl. night and gap
+  rules, approver/decision messages, approval flow UI, Admin switch, bio-data validation/screens/directory).
+  `npm run build`: OK. `deno check`: clean.
+- Migrations: all 19 applied to a fresh local Postgres 16; checked new reminder defaults, sign-up with bio-data (bad
+  gate refused), DOB → birthday incl. 29 Feb, `set_my_biodata` (missing field / bad gate refused), one setup per week,
+  requests start pending and can't be self-accepted or updated by members, approvers (non-executive) can read them.
+
+**Deploy order (the website updates on push and needs the new columns):** migrations dev → prod, then
+`send-reminders`, then push to `main`, then publish the APK as 2.0.<run>.
+
+**App release:** pending.
+
 ## 2026-11-17 — Unit meeting on another day
 
 **Why:** this week's unit meeting was on Tuesday, not Friday. The owner added it as a special service, so everyone got

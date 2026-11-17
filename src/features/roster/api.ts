@@ -53,7 +53,7 @@ export async function fetchRosterMembers(): Promise<RosterMember[]> {
 
 export async function fetchServiceTimes(): Promise<ServiceTimes> {
   return check(
-    await supabase.from('settings').select('sunday_service_time, weekday_service_time, meeting_time').eq('id', 1).single(),
+    await supabase.from('settings').select('sunday_service_time, weekday_service_time, meeting_time, setup_time').eq('id', 1).single(),
   ) as ServiceTimes
 }
 

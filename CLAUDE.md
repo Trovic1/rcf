@@ -29,10 +29,15 @@ Features (`src/features/*`, routes in `src/features/shell/ShellRoutes.tsx`):
   No SMS/email, so forgotten passwords are reset by an admin (Admin → Password; executives only for organizers) via
   `send-reminders` mode `reset-password` → temporary password + `user_metadata.must_change_password` → the app forces
   "Choose a new password". Anyone can change theirs on the Member pass.
-- **home**: next duty (+ add to calendar), announcements feed with unread, birthdays (today + 7 days), own birthday, Appearance (dark mode).
-- **roster**: weekly roster (Sun/Mon/Wed + Friday meeting; executives can remove/add back any of them or add special
-  services in "This week's services"), shuffle, random Northgate team, publish/share,
-  attendance register, "can't make it", reminder rules.
+- **home**: next duty (+ add to calendar), announcements feed with unread (+ New for executives), birthdays (today + 7 days),
+  bio-data on the Member pass (department, date of birth → birthday, lodge + gate) and the team directory (`/team`,
+  everyone can see it), approvers' can't-make-it requests, Appearance (dark mode). Members without bio-data must fill
+  it in once (`BiodataPage` gate in `App.tsx`).
+- **roster**: weekly roster (Sun/Mon/Wed services, Friday unit meeting, Saturday setup at 15:00; meeting and setup are
+  for everyone; executives can remove/add back any of them, move the meeting to another day, or add special services in
+  "This week's services"), shuffle, random Northgate team (3: one 500L + two 200–400L), publish/share, attendance
+  register, "can't make it" (needs an approver's accept/deny: members with `approves_absences`, switched on in Admin;
+  only accepted ones are excused), reminder rules (morning time + optional second reminder N hours before).
 - **power**: generator start/stop (with reason), fuel (receipt photo), maintenance, monthly summary (WhatsApp + PDF),
   offline queue (`src/lib/offlineQueue.ts`).
 - **announcements**: compose, target units, send now or schedule; executives see read receipts and can nudge unread (1/hour).
@@ -53,7 +58,9 @@ Never seed or test against prod.
 
 Build and release:
 - `npm test` (Vitest), `npm run build` (tsc + vite). DB RLS tests in `tests/db` need `.env.test.local` (dev project).
-- Push to `main` → `.github/workflows/android.yml` builds a signed APK (`1.0.<run number>`, artifact `oc-hub-apk`).
+- Push to `main` → `.github/workflows/android.yml` builds a signed APK (version 2: `2.0.<run number>`, versionCode = run
+  number, artifact `oc-hub-apk`). The website updates on push too, so ship DB migrations BEFORE pushing app code that
+  needs them.
   Vercel deploys the website from `main` automatically.
 - In-app update banner (Android downloads the APK itself and opens the installer: `src/lib/inAppUpdate.ts`,
   file-opener plugin, REQUEST_INSTALL_PACKAGES; falls back to the browser link): only after publishing with `node scripts/publish-release.mjs <apk> <run-number> "notes"`

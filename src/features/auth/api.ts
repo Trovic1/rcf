@@ -10,7 +10,7 @@ export async function signUp(input: SignUpInput): Promise<void> {
     options: {
       data: {
         full_name: input.fullName, phone: input.phone, unit: input.unit, level: input.level,
-        birth_month: input.birthMonth ?? '', birth_day: input.birthDay ?? '',
+        department: input.department, dob: input.dob, lodge: input.lodge, gate: input.gate,
       },
     },
   })

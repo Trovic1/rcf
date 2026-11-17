@@ -10,10 +10,20 @@ export interface AttendanceRow {
   note: string | null
 }
 
+export type AbsenceStatus = 'pending' | 'accepted' | 'denied'
+
 export interface Unavailability {
   event_id: string
   member_id: string
   reason: string
+  /** An approver accepts or denies it; only accepted ones count as excused. */
+  status?: AbsenceStatus
+  decision_note?: string | null
+}
+
+export interface AbsenceRequest extends Unavailability {
+  created_at: string
+  event: RosterEvent
 }
 
 export interface TakenEvent extends RosterEvent {
@@ -33,7 +43,8 @@ export async function fetchEvent(eventId: string): Promise<TakenEvent> {
 export async function fetchRegister(eventId: string): Promise<{ marks: AttendanceRow[]; unavailable: Unavailability[] }> {
   const [marks, unavailable] = await Promise.all([
     supabase.from('attendance').select('event_id, member_id, status, note').eq('event_id', eventId),
-    supabase.from('unavailability').select('event_id, member_id, reason').eq('event_id', eventId),
+    // only accepted requests are excused; pending or denied ones are not
+    supabase.from('unavailability').select('event_id, member_id, reason, status').eq('event_id', eventId).eq('status', 'accepted'),
   ])
   return { marks: check(marks) as AttendanceRow[], unavailable: check(unavailable) as Unavailability[] }
 }
@@ -46,14 +57,39 @@ export async function saveRegister(eventId: string, marks: Array<Omit<Attendance
 export async function fetchMyUnavailability(memberId: string, eventIds: string[]): Promise<Unavailability[]> {
   if (eventIds.length === 0) return []
   return check(
-    await supabase.from('unavailability').select('event_id, member_id, reason').eq('member_id', memberId).in('event_id', eventIds),
+    await supabase.from('unavailability').select('event_id, member_id, reason, status, decision_note').eq('member_id', memberId).in('event_id', eventIds),
   ) as Unavailability[]
 }
 
-/** Records that a member can't make a service, then lets every 500L know (a failed push doesn't undo the record). */
+/** Asks to be excused from a service; the approvers are told (a failed push doesn't undo the request). */
 export async function markUnavailable(eventId: string, memberId: string, reason: string): Promise<void> {
   check(await supabase.from('unavailability').insert({ event_id: eventId, member_id: memberId, reason: reason.trim() }))
   await supabase.functions.invoke('send-reminders', { body: { mode: 'unavailable', event_id: eventId } }).catch(() => {})
+}
+
+/** Approvers: requests still waiting for an answer, for services that haven't started, soonest first. */
+export async function fetchPendingRequests(): Promise<AbsenceRequest[]> {
+  const rows = check(
+    await supabase.from('unavailability')
+      .select('event_id, member_id, reason, status, created_at, events!inner(id, kind, starts_at, title, week_start)')
+      .eq('status', 'pending').gt('events.starts_at', new Date().toISOString()),
+  // each request has one event (many-to-one), which the API returns as an object
+  ) as unknown as Array<Omit<AbsenceRequest, 'event'> & { events: RosterEvent }>
+  return rows.map(({ events, ...r }) => ({ ...r, event: events }))
+    .sort((a, b) => a.event.starts_at.localeCompare(b.event.starts_at))
+}
+
+/** An approver accepts or denies a request (with an optional note); the member is told. */
+export async function decideAbsence(eventId: string, memberId: string, decision: 'accepted' | 'denied', note: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('send-reminders', {
+    body: { mode: 'absence-decision', event_id: eventId, member_id: memberId, decision, note },
+  })
+  const result = data as { error?: string } | null
+  if (result?.error) throw new Error(result.error)
+  if (error) {
+    const body = await (error as { context?: Response }).context?.json?.().catch(() => null) as { error?: string } | null
+    throw new Error(body?.error ?? 'Could not reach the server. Check your internet and try again.')
+  }
 }
 
 export async function withdrawUnavailable(eventId: string, memberId: string): Promise<void> {

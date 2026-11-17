@@ -20,13 +20,14 @@ export function lagosInstant(ymd: string, time: string): string {
   return new Date(Date.parse(`${ymd}T${time.slice(0, 5)}:00Z`) - LAGOS_OFFSET).toISOString()
 }
 
-/** The week's four events: Sunday, Monday and Wednesday services, then the Friday unit meeting. */
+/** The week's events: Sunday, Monday and Wednesday services, the Friday unit meeting and Saturday setup. */
 export function weekEvents(weekStart: string, times: ServiceTimes, meetingTime: string): Array<{ kind: EventKind; starts_at: string }> {
   return [
     { kind: 'sunday_service', starts_at: lagosInstant(weekStart, times.sunday_service_time) },
     { kind: 'monday_service', starts_at: lagosInstant(addDays(weekStart, 1), times.weekday_service_time) },
     { kind: 'wednesday_service', starts_at: lagosInstant(addDays(weekStart, 3), times.weekday_service_time) },
     { kind: 'unit_meeting', starts_at: lagosInstant(addDays(weekStart, 5), meetingTime) },
+    { kind: 'setup', starts_at: lagosInstant(addDays(weekStart, 6), times.setup_time ?? '15:00') },
   ]
 }
 

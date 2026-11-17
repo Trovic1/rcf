@@ -184,6 +184,17 @@ export default function AdminPage() {
                     )}
                   </div>
                 )}
+                {x.status === 'approved' && me?.role === 'admin' && (
+                  <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                    <span>
+                      <span className="block font-semibold">Approves "can't make it"</span>
+                      <span className="text-ink-2">Gets the requests and accepts or denies them.</span>
+                    </span>
+                    <input type="checkbox" className="size-5 shrink-0 accent-[var(--color-navy)]" disabled={busy}
+                      aria-label={`${x.full_name} approves can't-make-it requests`} checked={!!x.approves_absences}
+                      onChange={(e) => void change(x, { approves_absences: e.target.checked })} />
+                  </label>
+                )}
                 {reset?.id === x.id && (
                   <div role="status" className="flex flex-col gap-2 rounded-md bg-carbon-wash px-3 py-2.5">
                     <p className="text-sm">Temporary password for {x.full_name.split(' ')[0]}:</p>

@@ -22,6 +22,7 @@ Spec: [docs/superpowers/specs/2026-10-06-media-hub-design.md](docs/superpowers/s
 | 14 | Team features | Read receipts + nudge (executives), birthdays (sign-up / Home, push on the day), report a fault (photo, push to executives/admins, mark fixed), generator service-due push, monthly power report push, reminders on the website/iPhone (Web Push) | — | Done — released as 1.0.51 |
 | 15 | Password reset | "Forgot password?" help on sign-in; Admin → Password gives a temporary password (WhatsApp share), member must choose a new one at next sign-in; Change password on the Member pass | — | Done — released as 1.0.54 |
 | 16 | In-app updates + remove services | Android update downloads inside OC-HUB and opens the installer (no Chrome); executives remove a service/meeting from a week (and add it back) | — | Done — released as 1.0.57 |
+| 17 | Version 2 | Saturday setup (15:00, everyone); two reminders (morning + N hours before); Northgate 3 (one 500L + two 200–400L); can't-make-it needs an approver (Admin switch) to accept/deny, member told; bio-data (department, DOB, lodge + gate) required + team directory; New announcement from Home; versionName 2.0.x | — | Built; needs deploy + release |
 
 ## Decided after the pilot (8 Oct)
 

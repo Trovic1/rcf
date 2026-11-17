@@ -10,7 +10,9 @@ import ThemeSwitch from '../../ui/ThemeSwitch'
 import UnitRibbon from '../../ui/UnitRibbon'
 import { lagosTime, monthYear, relativeDay, ticketDate } from '../../ui/format'
 import AnnouncementsFeed from '../announcements/AnnouncementsFeed'
-import { BirthdaysCard, MyBirthday } from './Birthdays'
+import AbsenceRequests from './AbsenceRequests'
+import { BirthdaysCard } from './Birthdays'
+import MyBiodata from './MyBiodata'
 import MyPassword from './MyPassword'
 import { fetchNextDuty, type UpcomingDuty } from '../roster/api'
 import { useOnline } from '../../lib/useOnline'
@@ -27,6 +29,8 @@ export default function HomePage() {
       <h1 className="sr-only">Home, {firstName}</h1>
 
       <NextDuty memberId={member.id} />
+
+      {member.approves_absences && <AbsenceRequests />}
 
       <AnnouncementsFeed />
 
@@ -52,7 +56,7 @@ export default function HomePage() {
           <span className="carbon text-[0.82rem]">{monthYear(member.created_at)}</span>
         </div>
         <Perforation />
-        <MyBirthday />
+        <MyBiodata />
         <Perforation />
         <MyPassword />
         <Perforation />

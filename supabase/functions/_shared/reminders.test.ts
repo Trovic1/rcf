@@ -1,4 +1,4 @@
-import { dueReminders, dueStartReminders, longRunAlerts, longRunMessage, reminderMessage, startMessage, unavailableMessage, type ReminderEvent, type ReminderRule } from './reminders'
+import { absenceDecisionMessage, dueReminders, dueSecondReminders, secondReminderMessage, dueStartReminders, longRunAlerts, longRunMessage, reminderMessage, startMessage, unavailableMessage, type ReminderEvent, type ReminderRule } from './reminders'
 
 const rules: ReminderRule[] = [
   { event_kind: 'sunday_service', days_before: 1, send_time: '20:00:00', enabled: true },
@@ -100,11 +100,19 @@ describe('generator on for 12+ hours', () => {
 })
 
 describe("can't make it", () => {
-  test('tells the 500L who, which service and why', () => {
-    const event = { id: 'e', kind: 'wednesday_service' as const, starts_at: '2026-10-14T17:00:00Z' }
+  const event = { id: 'e', kind: 'wednesday_service' as const, starts_at: '2026-10-14T17:00:00Z' }
+  test('asks the approvers to accept or deny, saying who, which service and why', () => {
     expect(unavailableMessage('Ada Obi', event, 'Exam')).toEqual({
-      title: "Ada Obi can't make it",
-      body: 'Wednesday Service, Wed 14 Oct · 18:00. Reason: Exam',
+      title: "Ada Obi can't make it: accept or deny?",
+      body: 'Wednesday Service, Wed 14 Oct · 18:00. Reason: Exam. Open OC-HUB to answer.',
+    })
+  })
+  test('tells the member the answer, with the note if one was given', () => {
+    expect(absenceDecisionMessage(event, 'accepted', null)).toEqual({
+      title: 'Your request was accepted', body: "You're excused from Wednesday Service, Wed 14 Oct · 18:00.",
+    })
+    expect(absenceDecisionMessage(event, 'denied', ' We need you on Sound ')).toEqual({
+      title: 'Your request was denied', body: "You're still expected at Wednesday Service, Wed 14 Oct · 18:00. Note: We need you on Sound",
     })
   })
 })
@@ -158,5 +166,55 @@ describe('unit meeting moved to another day', () => {
     expect(reminderMessage(tue, { unit: 'sound', northgate: false }, new Date('2026-11-17T06:00:00Z'))).toEqual({
       title: 'Unit meeting today · 10:00', body: 'Unit meeting today at 10:00. All members are expected.',
     })
+  })
+})
+
+describe('version 2: Saturday setup and a second reminder', () => {
+  const v2: ReminderRule[] = [
+    { event_kind: 'sunday_service', days_before: 1, send_time: '20:00:00', enabled: true, hours_before: 5 },
+    { event_kind: 'monday_service', days_before: 0, send_time: '10:00:00', enabled: true, hours_before: 5 },
+    { event_kind: 'setup', days_before: 0, send_time: '10:00:00', enabled: true, hours_before: 3 },
+    { event_kind: 'wednesday_service', days_before: 0, send_time: '10:00:00', enabled: true, hours_before: null },
+  ]
+  const mon: ReminderEvent = { id: 'mon', kind: 'monday_service', starts_at: '2026-11-23T17:00:00Z' } // 18:00 Lagos
+  const sat: ReminderEvent = { id: 'sat', kind: 'setup', starts_at: '2026-11-21T14:00:00Z' } // 15:00 Lagos
+  const sun: ReminderEvent = { id: 'sun', kind: 'sunday_service', starts_at: '2026-11-22T05:40:00Z' } // 06:40 Lagos
+  const wed: ReminderEvent = { id: 'wed', kind: 'wednesday_service', starts_at: '2026-11-25T17:00:00Z' }
+
+  it('Monday 18:00: morning at 10:00, then again at 13:00', () => {
+    expect(dueReminders([mon], v2, new Set(), new Date('2026-11-23T09:00:00Z')).map((e) => e.id)).toEqual(['mon'])
+    expect(dueSecondReminders([mon], v2, new Set(), new Date('2026-11-23T11:59:00Z'))).toEqual([])
+    expect(dueSecondReminders([mon], v2, new Set(), new Date('2026-11-23T12:00:00Z')).map((e) => e.id)).toEqual(['mon'])
+    expect(dueSecondReminders([mon], v2, new Set(['mon']), new Date('2026-11-23T12:30:00Z'))).toEqual([])
+  })
+
+  it('Saturday setup 15:00: 10:00 and 12:00, worded for everyone', () => {
+    expect(dueReminders([sat], v2, new Set(), new Date('2026-11-21T09:00:00Z')).map((e) => e.id)).toEqual(['sat'])
+    expect(dueSecondReminders([sat], v2, new Set(), new Date('2026-11-21T11:00:00Z')).map((e) => e.id)).toEqual(['sat'])
+    expect(secondReminderMessage(sat, { unit: 'sound', northgate: false }, new Date('2026-11-21T11:00:00Z'))).toEqual({
+      title: 'Setup today · 15:00',
+      body: "Starts in 3 hours. Setup for Sunday's service today at 15:00. All members are expected.",
+    })
+    expect(startMessage(sat, null).body).toBe("Setup for Sunday's service is starting. All members are expected.")
+  })
+
+  it('Sunday 06:40: no second reminder at 01:40 in the night', () => {
+    expect(dueSecondReminders([sun], v2, new Set(), new Date('2026-11-22T01:00:00Z'))).toEqual([])
+    expect(dueSecondReminders([sun], v2, new Set(), new Date('2026-11-22T05:00:00Z'))).toEqual([])
+  })
+
+  it('switched off when there is no "hours before"', () => {
+    expect(dueSecondReminders([wed], v2, new Set(), new Date('2026-11-25T13:00:00Z'))).toEqual([])
+  })
+
+  it('no second reminder right after the first (a 12:00 event with a 10:00 morning reminder and 2 h before)', () => {
+    const noon: ReminderEvent = { id: 'n', kind: 'monday_service', starts_at: '2026-11-23T11:00:00Z' } // 12:00 Lagos
+    const rules: ReminderRule[] = [{ event_kind: 'monday_service', days_before: 0, send_time: '10:00:00', enabled: true, hours_before: 2 }]
+    expect(dueSecondReminders([noon], rules, new Set(), new Date('2026-11-23T10:30:00Z'))).toEqual([])
+  })
+
+  it('a unit member is told their unit with how soon it starts', () => {
+    expect(secondReminderMessage(mon, { unit: 'power', northgate: false }, new Date('2026-11-23T12:00:00Z')).body)
+      .toBe("Starts in 5 hours. You're on Power for Monday Service today at 18:00.")
   })
 })

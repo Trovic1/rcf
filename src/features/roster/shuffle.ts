@@ -44,29 +44,22 @@ export function shuffleWeek(members: RosterMember[], previous: Assignment[], rng
   return out
 }
 
-export const NORTHGATE_SIZE = 4
-const NORTHGATE_PER_LEVEL = 2
+export const NORTHGATE_SIZE = 3
 
 /**
- * A random Northgate team: up to 4 people, always one 500L, at most 2 from any level, never 100L.
+ * A random Northgate team of 3: one 500L and two from 200–400L (any levels), never 100L.
  * Whoever has been to Northgate least goes first (random among equals), so everyone gets a turn.
+ * Without a 500L, three from 200–400L.
  */
 export function pickNorthgate(members: RosterMember[], pastCounts: Record<string, number>, rng: () => number = Math.random): string[] {
   const order = shuffled(members.filter((m) => m.level !== 100), rng)
     .sort((a, b) => (pastCounts[a.id] ?? 0) - (pastCounts[b.id] ?? 0))
-  const team: RosterMember[] = []
-  const take = (m: RosterMember) => {
-    if (team.length >= NORTHGATE_SIZE || team.includes(m)) return
-    if (team.filter((t) => t.level === m.level).length >= NORTHGATE_PER_LEVEL) return
-    team.push(m)
-  }
   const senior = order.find((m) => m.level === 500)
-  if (senior) take(senior)
-  for (const m of order) take(m)
-  return team.map((m) => m.id)
+  const others = order.filter((m) => m.level !== 500).slice(0, senior ? NORTHGATE_SIZE - 1 : NORTHGATE_SIZE)
+  return [...(senior ? [senior] : []), ...others].map((m) => m.id)
 }
 
-/** Gentle checks on the Northgate team (max 4, one 500L, at most 2 per level, not 100L). */
+/** Gentle checks on the Northgate team (3 people: one 500L and two 200–400L, not 100L). */
 export function northgateWarnings(
   picks: Array<Pick<Assignment, 'member_id' | 'northgate'>>,
   levels: Record<string, Level>,
@@ -74,11 +67,10 @@ export function northgateWarnings(
 ): string[] {
   const team = picks.filter((p) => p.northgate).map((p) => p.member_id)
   const warnings: string[] = []
-  if (team.length > NORTHGATE_SIZE) warnings.push(`Northgate takes at most ${NORTHGATE_SIZE} people.`)
-  if (team.length > 0 && !team.some((id) => levels[id] === 500)) warnings.push('No 500L picked for Northgate.')
-  for (const level of new Set(team.map((id) => levels[id]))) {
-    if (team.filter((id) => levels[id] === level).length > NORTHGATE_PER_LEVEL) warnings.push(`More than ${NORTHGATE_PER_LEVEL} from ${level}L at Northgate.`)
-  }
+  if (team.length > NORTHGATE_SIZE) warnings.push(`Northgate takes ${NORTHGATE_SIZE} people.`)
+  const seniors = team.filter((id) => levels[id] === 500).length
+  if (team.length > 0 && seniors === 0) warnings.push('No 500L picked for Northgate.')
+  if (seniors > 1) warnings.push('Northgate takes one 500L.')
   for (const id of team) if (levels[id] === 100) warnings.push(`${names[id] ?? 'A member'} is 100L.`)
   return [...new Set(warnings)]
 }
@@ -114,6 +106,7 @@ export function rosterWhatsapp(weekStart: string, assignments: Assignment[], nam
     has('monday_service') && `Mon ${at('monday_service')}`,
     has('wednesday_service') && `Wed ${at('wednesday_service')}`,
     has('unit_meeting') && `Unit meeting Fri ${at('unit_meeting')}`,
+    has('setup') && `Setup Sat ${at('setup')}`,
   ].filter(Boolean).join(' · ')
   const lines = [
     `📋 *OC-HUB roster · ${weekLabel(weekStart)}*`,

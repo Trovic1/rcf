@@ -9,7 +9,7 @@ import { fetchRules, updateRule } from './remindersApi'
 vi.mock('../../lib/auth/AuthProvider', () => ({ useAuth: vi.fn() }))
 vi.mock('../../lib/push', () => ({ sendTestNotification: vi.fn() }))
 vi.mock('./remindersApi', async (orig) => ({ ...(await orig<typeof import('./remindersApi')>()), fetchRules: vi.fn(), updateRule: vi.fn() }))
-vi.mock('./api', () => ({ fetchServiceTimes: vi.fn().mockResolvedValue({ sunday_service_time: '06:40:00', weekday_service_time: '18:00:00', meeting_time: '17:00:00' }) }))
+vi.mock('./api', () => ({ fetchServiceTimes: vi.fn().mockResolvedValue({ sunday_service_time: '06:40:00', weekday_service_time: '18:00:00', meeting_time: '17:00:00', setup_time: '15:00' }) }))
 
 const rules = [
   { event_kind: 'sunday_service' as const, days_before: 1, send_time: '20:00:00', enabled: true },

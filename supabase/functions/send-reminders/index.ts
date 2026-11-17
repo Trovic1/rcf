@@ -2,7 +2,8 @@
 // birthday pushes, generator service-due alerts and the monthly power report.
 // Called every 5 minutes by pg_cron (x-cron-secret header). Signed-in members can also call it with
 // { mode: 'test' } to test their phone, { mode: 'unavailable', event_id } after marking they can't make a
-// service (tells every 500L, once), { mode: 'fault', id } after reporting a fault (tells executives/admins,
+// service (asks the approvers, once), { mode: 'absence-decision', event_id, member_id, decision, note } for an
+// approver, { mode: 'fault', id } after reporting a fault (tells executives/admins,
 // once), and executives/admins with { mode: 'announce', id } to send one now or { mode: 'nudge', id } to
 // remind those who haven't read it, or { mode: 'reset-password', member_id } for a forgotten password.
 // { mode: 'vapid-key' } returns the public key the website subscribes with.
@@ -20,8 +21,8 @@ import {
 import { announcementPush, announcementRecipients, type Unit as AnnUnit } from '../_shared/announcements.ts'
 import { createFcmSender } from '../_shared/fcm.ts'
 import {
-  dueReminders, dueStartReminders, longRunAlerts, longRunMessage, reminderMessage, startMessage, unavailableMessage,
-  type OpenRun, type ReminderEvent, type ReminderRule, type Unit,
+  absenceDecisionMessage, dueReminders, dueSecondReminders, dueStartReminders, longRunAlerts, longRunMessage, reminderMessage,
+  secondReminderMessage, startMessage, unavailableMessage, type OpenRun, type ReminderEvent, type ReminderRule, type Unit,
 } from '../_shared/reminders.ts'
 import { createWebPushSender } from '../_shared/webpush.ts'
 
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
   const webPush = vapidPublic && vapidPrivate
     ? createWebPushSender({ publicKey: vapidPublic, privateKey: vapidPrivate, subject: Deno.env.get('VAPID_SUBJECT') || 'https://oc-hub-futa.vercel.app' })
     : null
-  const body = await req.json().catch(() => ({})) as { mode?: string; id?: string; event_id?: string; member_id?: string }
+  const body = await req.json().catch(() => ({})) as { mode?: string; id?: string; event_id?: string; member_id?: string; decision?: string; note?: string }
 
   if (body.mode === 'vapid-key') return json({ publicKey: vapidPublic || null })
 
@@ -147,11 +148,35 @@ Deno.serve(async (req) => {
     if (!mark || !me || me.status !== 'approved' || !event || Date.parse(event.starts_at) <= Date.now()) return json({ error: 'Nothing to tell.' }, 404)
     const { error: told } = await db.from('unavailable_notices').insert({ event_id: eventId, member_id: user.id })
     if (told) return json({ sent: 0, alreadyTold: true })
-    const { data: seniors } = await db.from('members').select('id').eq('status', 'approved').eq('level', 500).neq('id', user.id)
+    // the approvers (chosen by admins with a switch) accept or deny it
+    const { data: approvers } = await db.from('members').select('id').eq('status', 'approved').eq('approves_absences', true).neq('id', user.id)
     const msg = unavailableMessage(me.full_name, event as ReminderEvent, mark.reason)
-    const { reached, failed } = await tell((seniors ?? []).map((m) => m.id), () => msg, { kind: 'unavailable', event_id: eventId })
+    const { reached, failed } = await tell((approvers ?? []).map((m) => m.id), () => msg, { kind: 'unavailable', event_id: eventId })
     if (!reached.length && failed) await db.from('unavailable_notices').delete().eq('event_id', eventId).eq('member_id', user.id)
     return json({ sent: reached.length })
+  }
+
+  // An approver accepts or denies a "can't make it"; the member is told either way.
+  if (body.mode === 'absence-decision') {
+    const user = await signedInUser()
+    if (!user) return json({ error: 'Sign in first.' }, 401)
+    const { data: me } = await db.from('members').select('status, approves_absences').eq('id', user.id).single()
+    if (!me || me.status !== 'approved' || !me.approves_absences) return json({ error: "Only the approvers can answer can't-make-it requests." }, 403)
+    const decision = body.decision === 'accepted' || body.decision === 'denied' ? body.decision : null
+    if (!decision) return json({ error: 'Accept or deny.' }, 400)
+    if (body.member_id === user.id) return json({ error: 'Another approver has to answer your own request.' }, 403)
+    const note = (body.note ?? '').trim().slice(0, 200) || null
+    // only a request still waiting can be answered (the other approver may have answered already)
+    const { data: decided } = await db.from('unavailability')
+      .update({ status: decision, decided_by: user.id, decided_at: new Date().toISOString(), decision_note: note })
+      .eq('event_id', body.event_id ?? '').eq('member_id', body.member_id ?? '').eq('status', 'pending')
+      .select('event_id, member_id')
+    if (!decided?.length) return json({ error: 'Already answered, or withdrawn.' }, 409)
+    const { data: event } = await db.from('events').select('id, kind, starts_at, title').eq('id', body.event_id ?? '').single()
+    const { reached } = event
+      ? await tell([body.member_id ?? ''], () => absenceDecisionMessage(event as ReminderEvent, decision, note), { kind: 'absence', event_id: event.id })
+      : { reached: [] as string[] }
+    return json({ status: decision, told: reached.length > 0 })
   }
 
   if (body.mode === 'announce') {
@@ -287,7 +312,7 @@ Deno.serve(async (req) => {
   }
 
   /** Claims an event in a log table, tells everyone worded for their post, and releases the claim if nothing got through. */
-  async function remind(table: 'reminder_log' | 'start_reminder_log', event: ReminderEvent, word: (p: Posting) => Message, kind: string) {
+  async function remind(table: 'reminder_log' | 'reminder2_log' | 'start_reminder_log', event: ReminderEvent, word: (p: Posting) => Message, kind: string) {
     const { error: taken } = await db.from(table).insert({ event_id: event.id })
     if (taken) return null
     const week = (events ?? []).find((e) => e.id === event.id)!.week_start as string
@@ -308,6 +333,16 @@ Deno.serve(async (req) => {
   })
 
   // "Starts now", at the start time of each service and the unit meeting.
+  // Second reminder: N hours before the start (e.g. 13:00 for an 18:00 service), not at night.
+  const { data: log2 } = await db.from('reminder2_log').select('event_id').in('event_id', eventIds)
+  const remindedAgain = await part('reminders2', async () => {
+    const out = []
+    for (const event of dueSecondReminders(events as ReminderEvent[], (rules ?? []) as ReminderRule[], new Set((log2 ?? []).map((l) => l.event_id)), now)) {
+      out.push(await remind('reminder2_log', event, (p) => secondReminderMessage(event, p, now), 'reminder'))
+    }
+    return out
+  })
+
   const started = await part('starts', async () => {
     const out = []
     for (const event of dueStartReminders(events as ReminderEvent[], new Set((startLog ?? []).map((l) => l.event_id)), now)) {
@@ -411,5 +446,5 @@ Deno.serve(async (req) => {
     }
   })
 
-  return json({ checked: events?.length ?? 0, reminded, started, alerted, announced, birthdays, serviced, reported, problems }, problems.length ? 500 : 200)
+  return json({ checked: events?.length ?? 0, reminded, remindedAgain, started, alerted, announced, birthdays, serviced, reported, problems }, problems.length ? 500 : 200)
 })

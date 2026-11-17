@@ -21,7 +21,7 @@ vi.mock('./api', () => ({
 }))
 
 const ws = weekStartFor()
-const times = { sunday_service_time: '06:40:00', weekday_service_time: '18:00:00', meeting_time: '17:00:00' }
+const times = { sunday_service_time: '06:40:00', weekday_service_time: '18:00:00', meeting_time: '17:00:00', setup_time: '15:00' }
 const events: RosterEvent[] = weekEvents(ws, times, '17:00').map((e, i) => ({ ...e, id: `e${i}`, week_start: ws }))
 
 const members: api.RosterMember[] = [
@@ -75,16 +75,16 @@ test('members see their unit, the week\'s times and the team', async () => {
   expect(screen.queryByRole('region', { name: 'Manage roster' })).not.toBeInTheDocument()
 })
 
-test('an executive creates the week from a shuffle with its four events', async () => {
+test('an executive creates the week from a shuffle with its five events', async () => {
   setup('executive', { week: null, assignments: [], events: [] })
   await userEvent.click(await screen.findByRole('button', { name: 'Create this week\'s roster' }))
   expect(api.createDraftWeek).toHaveBeenCalledWith(ws, 'ex', expect.any(Array), expect.any(Array))
   const [, , drafts, evs] = vi.mocked(api.createDraftWeek).mock.calls[0]
   expect(drafts).toHaveLength(members.length)
   expect(drafts.find((d) => d.member_id === 'x2')?.unit).toBe('sound')
-  expect(evs.map((e) => e.kind)).toEqual(['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting'])
+  expect(evs.map((e) => e.kind)).toEqual(['sunday_service', 'monday_service', 'wednesday_service', 'unit_meeting', 'setup'])
   const northgate = drafts.filter((d) => d.northgate).map((d) => d.member_id)
-  expect(northgate).toHaveLength(4)
+  expect(northgate).toHaveLength(3)
   expect(northgate).toContain('ex') // the only 500L
 })
 
@@ -131,7 +131,7 @@ test('a member says they cannot make an upcoming service', async () => {
 test('executives get a register link for each event', async () => {
   setup('executive', published)
   const mine = await screen.findByRole('region', { name: 'My post' })
-  expect(within(mine).getAllByRole('link', { name: /Register/ })).toHaveLength(4)
+  expect(within(mine).getAllByRole('link', { name: /Register/ })).toHaveLength(5)
   expect(screen.getByRole('link', { name: 'Attendance record' })).toBeInTheDocument()
 })
 

@@ -20,7 +20,7 @@ export interface Assignment {
   northgate: boolean
 }
 
-export type EventKind = 'sunday_service' | 'monday_service' | 'wednesday_service' | 'unit_meeting' | 'special_service'
+export type EventKind = 'sunday_service' | 'monday_service' | 'wednesday_service' | 'unit_meeting' | 'special_service' | 'setup'
 
 export const EVENT_LABELS: Record<EventKind, string> = {
   sunday_service: 'Sunday Service',
@@ -28,6 +28,12 @@ export const EVENT_LABELS: Record<EventKind, string> = {
   wednesday_service: 'Wednesday Service',
   unit_meeting: 'Unit Meeting',
   special_service: 'Special Service',
+  setup: 'Setup',
+}
+
+/** Events everyone attends, with no units or duties (unit meeting, Saturday setup). */
+export function forEveryone(kind: EventKind): boolean {
+  return kind === 'unit_meeting' || kind === 'setup'
 }
 
 /** The event's name: a special service's own title, else its kind's label. */
@@ -48,4 +54,6 @@ export interface ServiceTimes {
   sunday_service_time: string
   weekday_service_time: string
   meeting_time: string
+  /** Saturday setup for Sunday's service. */
+  setup_time: string
 }

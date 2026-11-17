@@ -26,6 +26,13 @@ export interface Member {
   /** Optional birthday (no year). */
   birth_month?: number | null
   birth_day?: number | null
+  /** Answers "can't make it" requests (switched on by admins). */
+  approves_absences?: boolean
+  /** Bio-data */
+  department?: string | null
+  dob?: string | null
+  lodge?: string | null
+  gate?: 'south' | 'north' | 'west' | null
 }
 
 export const ROLE_LABELS: Record<MemberRole, string> = {

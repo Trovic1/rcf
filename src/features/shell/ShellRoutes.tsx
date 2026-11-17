@@ -5,6 +5,7 @@ import AdminPage from '../admin/AdminPage'
 import AnnouncementsPage from '../announcements/AnnouncementsPage'
 import ComposeAnnouncement from '../announcements/ComposeAnnouncement'
 import HomePage from '../home/HomePage'
+import TeamPage from '../home/TeamPage'
 import ObsPage from '../obs/ObsPage'
 import FuelForm from '../power/FuelForm'
 import MaintenanceForm from '../power/MaintenanceForm'
@@ -30,6 +31,7 @@ export default function ShellRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
+        <Route path="team" element={<TeamPage />} />
         <Route path="obs" element={<ObsPage />} />
         <Route path="power" element={<PowerPage />} />
         <Route path="power/fuel" element={<FuelForm />} />

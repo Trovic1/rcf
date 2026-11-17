@@ -66,8 +66,15 @@ export default function EventRow({ event, assignment, memberId, isExec, unavaila
       </div>
 
       {unavailable ? (
-        <div className="flex items-center justify-between gap-3 rounded-md bg-carbon-wash px-3 py-2 text-sm text-carbon">
-          <span>You can't make it: {unavailable.reason}</span>
+        <div className={`flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm ${
+          unavailable.status === 'denied' ? 'bg-void/10 text-void' : unavailable.status === 'accepted' ? 'bg-ok/10 text-ok' : 'bg-carbon-wash text-carbon'}`}>
+          <span>
+            <span className="block font-semibold">
+              {unavailable.status === 'accepted' ? 'Excused ✓' : unavailable.status === 'denied' ? 'Request denied: you are still expected' : "Can't make it: waiting for approval"}
+            </span>
+            Your reason: {unavailable.reason}
+            {unavailable.decision_note && <span className="block">Note: {unavailable.decision_note}</span>}
+          </span>
           {upcoming && (
             <button className="caps shrink-0 text-[0.75rem] underline" disabled={busy}
               onClick={() => void act(() => withdrawUnavailable(event.id, memberId))}>Withdraw</button>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { Megaphone } from 'lucide-react'
+import { Megaphone, Plus } from 'lucide-react'
 import { useAuth } from '../../lib/auth/AuthProvider'
+import { isAdmin } from '../../lib/types'
 import Coupon, { CouponHead } from '../../ui/Coupon'
 import { fetchAnnouncements, fetchReadIds, markRead, type Announcement } from './api'
 import { whenLabel } from './format'
@@ -35,7 +36,16 @@ export default function AnnouncementsFeed() {
 
   return (
     <Coupon as="section" aria-label="Announcements">
-      <CouponHead right={<Link to="/announcements" className="caps -my-2.5 inline-flex min-h-11 items-center text-[0.75rem] text-yellow underline">All</Link>}>
+      <CouponHead right={
+        <span className="-my-2.5 flex items-center gap-4">
+          {isAdmin(member?.role) && (
+            <Link to="/announcements/new" className="caps inline-flex min-h-11 items-center gap-1 text-[0.75rem] text-yellow underline" aria-label="New announcement">
+              <Plus aria-hidden="true" size={13} strokeWidth={3} /> New
+            </Link>
+          )}
+          <Link to="/announcements" className="caps inline-flex min-h-11 items-center text-[0.75rem] text-yellow underline">All</Link>
+        </span>
+      }>
         <Megaphone aria-hidden="true" size={14} strokeWidth={2.5} /> Announcements
         {unread > 0 && <span className="carbon rounded bg-yellow px-1.5 text-[0.75rem] !text-navy">{unread}</span>}
       </CouponHead>

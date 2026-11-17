@@ -94,6 +94,14 @@ export default function RemindersPage() {
                         if (e.target.value && e.target.value !== r.send_time.slice(0, 5)) void change(r.event_kind, { send_time: e.target.value })
                       }} />
                   </div>
+                  <label className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+                    And again
+                    <select aria-label="Second reminder" className={selectCls} value={String(r.hours_before ?? '')} disabled={!canEdit || !r.enabled}
+                      onChange={(e) => void change(r.event_kind, { hours_before: e.target.value ? Number(e.target.value) : null })}>
+                      <option value="">not again</option>
+                      {[1, 2, 3, 4, 5, 6, 8, 10, 12].map((h) => <option key={h} value={h}>{h} hour{h === 1 ? '' : 's'} before</option>)}
+                    </select>
+                  </label>
                 </fieldset>
               </li>
             )

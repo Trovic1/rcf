@@ -12,6 +12,7 @@ import {
 import { northgateWarnings, pickNorthgate, shuffleWeek, type DraftAssignment } from './shuffle'
 import { lagosInstant, weekEvents } from './weeks'
 import WeekServices from './WeekServices'
+import { EVENT_LABELS, forEveryone } from './types'
 
 const selectCls = 'field-input !min-h-11 !w-auto !py-0 !text-sm'
 
@@ -83,7 +84,7 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
         <button className="btn btn-primary w-full" disabled={busy || members.length === 0} onClick={() => void run(create)}>
           <Shuffle aria-hidden="true" size={17} strokeWidth={2.5} /> Create this week's roster
         </button>
-        <p className="px-1 text-sm text-ink-2">400L stay in their units, 100–300L are shuffled evenly (no repeat of last week), and 500L are free. Northgate gets 4 at random (one 500L, at most 2 per level, whoever has gone least first). You can change anything before publishing.</p>
+        <p className="px-1 text-sm text-ink-2">400L stay in their units, 100–300L are shuffled evenly (no repeat of last week), and 500L are free. Northgate gets 3 at random (one 500L and two from 200–400L, whoever has gone least first). You can change anything before publishing.</p>
       </section>
     )
   }
@@ -91,7 +92,8 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
   const levels = Object.fromEntries(members.map((m) => [m.id, m.level])) as Record<string, Level>
   const names = Object.fromEntries(members.map((m) => [m.id, m.full_name]))
   const warnings = northgateWarnings(data.assignments, levels, names)
-  const meeting = data.events.find((e) => e.kind === 'unit_meeting')
+  // the meeting and setup: their time can be changed for this week (each keeps its own day)
+  const everyoneEvents = data.events.filter((e) => forEveryone(e.kind)).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
   const assigned = new Set(data.assignments.map((a) => a.member_id))
   const late = members.filter((m) => !assigned.has(m.id))
   const rows = members.filter((m) => assigned.has(m.id))
@@ -159,20 +161,19 @@ export default function ManageRoster({ weekStart, data, members, onChange }: {
 
       <WeekServices weekStart={weekStart} events={data.events} published={published} busy={busy} run={(a) => void run(a)} />
 
-      {meeting && (
-        <Coupon as="div">
-          <CouponHead>Unit meeting · {ticketDate(new Date(meeting.starts_at))}</CouponHead>
+      {everyoneEvents.map((ev) => (
+        <Coupon as="div" key={ev.id}>
+          <CouponHead>{EVENT_LABELS[ev.kind]} · {ticketDate(new Date(ev.starts_at))}</CouponHead>
           <label className="flex items-center justify-between gap-3 px-5 py-3">
-            <span className="text-[0.95rem]">Meeting time</span>
-            <input type="time" aria-label="Meeting time" className="field-input tnum !w-36" defaultValue={lagosTime(meeting.starts_at)} disabled={busy}
+            <span className="text-[0.95rem]">Start time</span>
+            <input type="time" aria-label={`${EVENT_LABELS[ev.kind]} time`} className="field-input tnum !w-36" defaultValue={lagosTime(ev.starts_at)} disabled={busy}
               onBlur={(e) => {
                 const value = e.target.value
-                // keep the meeting's own day (it may have been moved off Friday)
-                if (value && value !== lagosTime(meeting.starts_at)) void run(() => setEventTime(meeting.id, lagosInstant(lagosDayKey(meeting.starts_at), value)))
+                if (value && value !== lagosTime(ev.starts_at)) void run(() => setEventTime(ev.id, lagosInstant(lagosDayKey(ev.starts_at), value)))
               }} />
           </label>
         </Coupon>
-      )}
+      ))}
 
       <div className="grid grid-cols-2 gap-3">
         <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run(reshuffle)}>
