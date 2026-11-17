@@ -25,9 +25,11 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 **Checks**
 - `npm test`: 346 passed (4 new: meeting moves this week's meeting / is added when none; Friday meeting reminder
   unchanged; Tuesday morning meeting reminded 3 h before, worded as a meeting). `npm run build`: OK. `deno check`: clean.
-- GitHub Actions / Vercel: see below.
+- GitHub Actions Android run #62 (7c8a993, id 44113528135): green. Vercel: success (the roster change is live on the
+  website).
 
-**Deploy / release:** function deploy (reminder timing) + APK release — pending.
+**Deploy / release:** pending the owner's go-ahead: `npx supabase functions deploy send-reminders
+--remote=jmyhfaawqxeucbgdflnx` (reminder timing for moved meetings), then publish run #62 as 1.0.62.
 
 ## 2026-11-14 — Phone Cleaner (new, separate app in `storage-cleaner/`)
 
