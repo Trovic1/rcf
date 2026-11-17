@@ -44,7 +44,21 @@ fill it in once); everyone can see bio-data.
 **Deploy order (the website updates on push and needs the new columns):** migrations dev → prod, then
 `send-reminders`, then push to `main`, then publish the APK as 2.0.<run>.
 
-**App release:** pending.
+**Deployed 2026-11-17 from this cloud session at the owner's request ("deploy version 2"):**
+1. Migrations via the Supabase Management API SQL endpoint (`POST /v1/projects/<ref>/database/query`; the CLI's
+   `db push` can't reach port 5432 from the cloud sandbox), dev then prod, each recorded in
+   `supabase_migrations.schema_migrations` (version, name, statements) so `db push` from the PC skips them. Checked
+   rules, member columns and functions on both.
+2. Prod reminder rules had been changed by hand (Mon/Wed 16:00, meeting 14:00, Sunday 22:00): set Mon/Wed/meeting to
+   10:00 so the morning + "5 h before" pair works as asked; Sunday left at 22:00 the night before.
+3. `send-reminders` deployed (`--use-api`); new `absence-decision` mode answers; the 20:05 pg_cron run returned 200
+   with the new `remindedAgain` part and no problems (`net._http_response`).
+4. Pushed 346b9f7 → Android run #65 (id 44164861547) green; Vercel success; website bundle has the v2 screens.
+5. **App release:** published **2.0.65** (run #65), same three uploads as `publish-release.mjs`; `latest.json`
+   versionCode 65 and both APKs 5,790,199 bytes. PC copy `oc-hub-latest.apk` stays older until a release from the PC.
+
+**Follow-ups:** owner turns on "Approves can't make it" for Arinze Gideon and Owolabi Gideon (Admin); add Setup to the
+current week (Roster → Manage roster → Add back Setup); members complete bio-data on next open.
 
 ## 2026-11-17 — Unit meeting on another day
 
