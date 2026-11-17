@@ -28,8 +28,10 @@ For longer history before this log started, see [PROGRESS.md](../PROGRESS.md) an
 - GitHub Actions Android run #62 (7c8a993, id 44113528135): green. Vercel: success (the roster change is live on the
   website).
 
-**Deploy / release:** pending the owner's go-ahead: `npx supabase functions deploy send-reminders
---remote=jmyhfaawqxeucbgdflnx` (reminder timing for moved meetings), then publish run #62 as 1.0.62.
+**Deployed / released 2026-11-17 from this cloud session at the owner's request:** `send-reminders` deployed to
+prod (`--use-api`); 1.0.62 (run #62) published with the same three uploads as `publish-release.mjs`; checked
+`latest.json` (versionCode 62) and both APKs 5,788,346 bytes. PC copy `oc-hub-latest.apk` stays older until the next
+release from the PC.
 
 ## 2026-11-14 — Phone Cleaner (new, separate app in `storage-cleaner/`)
 
